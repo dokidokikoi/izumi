@@ -28,6 +28,8 @@ func Parse[T SystemPolicy | PlatformPolicy | LanguagePolicy | ScraperPolicy | Us
 
 type SystemPolicy struct {
 	GameLibrary   []string `json:"game_library"`
+	AsmrLibrary   []string `json:"asmr_library"`
+	MangaLibarary []string `json:"manga_library"`
 	ScrapNameExts []string `json:"scrap_name_exts"` // 用于从游戏目录内文件名提取游戏名的后缀（按优先级），如 [".exe", ".app"]
 }
 
@@ -47,11 +49,13 @@ func (LanguagePolicy) Key() string {
 	return "language"
 }
 
-type ScraperPolicy map[string]ScraperSubPolicy
-type ScraperSubPolicy struct {
-	Header map[string]string `json:"header"`
-	Proxy  string            `json:"proxy"`
-}
+type (
+	ScraperPolicy    map[string]ScraperSubPolicy
+	ScraperSubPolicy struct {
+		Header map[string]string `json:"header"`
+		Proxy  string            `json:"proxy"`
+	}
+)
 
 func (ScraperPolicy) Key() string {
 	return "scraper"

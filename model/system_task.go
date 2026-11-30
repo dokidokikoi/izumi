@@ -14,6 +14,7 @@ const (
 	SystemTaskTypeLoad        SystemTaskType = "load"
 	SystemTaskTypeScrap       SystemTaskType = "scrap"
 	SystemTaskTypeDetectScrap SystemTaskType = "detect_scrap"
+	SystemTaskTypeAsmrLoad    SystemTaskType = "asmr_load"
 )
 
 type SystemTaskState string

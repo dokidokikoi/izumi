@@ -1,9 +1,10 @@
 package db
 
 import (
+	"sync"
+
 	"izumi/db/postgres"
 	"izumi/model"
-	"sync"
 )
 
 // IStore 定义所有数据访问方法
@@ -32,6 +33,11 @@ type IStore interface {
 	GameBrands() IRepo[model.GameBrands]
 	GameStaff() IRepo[model.GameStaff]
 	GameInstance() IRepo[model.GameInstance]
+
+	Asmr() IRepo[model.ASMR]
+	AsmrWork() IRepo[model.ASMRWork]
+	AsmrStaff() IRepo[model.ASMRStaff]
+	AsmrTag() IRepo[model.ASMRTag]
 
 	// System domain
 	Task() IRepo[model.Task]
@@ -142,6 +148,22 @@ func (s *Store) GameStaff() IRepo[model.GameStaff] {
 
 func (s *Store) GameInstance() IRepo[model.GameInstance] {
 	return NewRepo[model.GameInstance](s.pg.DB)
+}
+
+func (s *Store) Asmr() IRepo[model.ASMR] {
+	return NewRepo[model.ASMR](s.pg.DB)
+}
+
+func (s *Store) AsmrWork() IRepo[model.ASMRWork] {
+	return NewRepo[model.ASMRWork](s.pg.DB)
+}
+
+func (s *Store) AsmrStaff() IRepo[model.ASMRStaff] {
+	return NewRepo[model.ASMRStaff](s.pg.DB)
+}
+
+func (s *Store) AsmrTag() IRepo[model.ASMRTag] {
+	return NewRepo[model.ASMRTag](s.pg.DB)
 }
 
 // System domain methods

@@ -22,7 +22,7 @@ func init() {
 	os.Setenv("https_proxy", "socks5://127.0.0.1:7890")
 	os.Setenv("http_proxy", "socks5://127.0.0.1:7890")
 	os.Setenv("all_proxy", "socks5://127.0.0.1:7890")
-	scraper := dlsite.NewDlSite(map[string]string{
+	dlSiteScraper = dlsite.NewDlSite(map[string]string{
 		"User-Agent":         config.DefaultUserAgent,
 		"Accept-Language":    config.ZhLanguage,
 		"Cookie":             dlsite.DefaultHeader_Cookie,
@@ -30,7 +30,6 @@ func init() {
 		"Sec-Ch-Ua-Mobile":   dlsite.DefaultHeader_SecChUaMobile,
 		"Sec-Ch-Ua-Platform": dlsite.DefaultHeader_SecChUaPlatform,
 	}, "")
-	dlSiteScraper = scraper.(*dlsite.DlSite)
 }
 
 func TestSearch(t *testing.T) {
@@ -134,4 +133,12 @@ func TestReq(t *testing.T) {
 		panic(err)
 	}
 	fmt.Fprint(f, string(data))
+}
+
+func TestGetASMRItem(t *testing.T) {
+	asmr, err := dlSiteScraper.GetASMRItem("RJ01683350")
+	if err != nil {
+		t.Fatal(err)
+	}
+	fmt.Println(len(asmr.Works))
 }

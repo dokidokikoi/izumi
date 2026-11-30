@@ -9,6 +9,7 @@ type Iservice interface {
 	Policy() IPolicy
 	Library() ILibrary
 	Scrap() IScrap
+	Asmr() IAsmr
 }
 
 type service struct {
@@ -37,6 +38,10 @@ func (srv *service) Library() ILibrary {
 
 func (srv *service) Scrap() IScrap {
 	return NewScrap(srv.store)
+}
+
+func (srv *service) Asmr() IAsmr {
+	return NewAsmr(srv.store)
 }
 
 func NewSrv(store db.IStore) *service {

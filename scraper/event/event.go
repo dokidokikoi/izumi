@@ -4,6 +4,7 @@ import (
 	"izumi/config"
 	"izumi/model"
 	"izumi/scraper"
+	"izumi/scraper/asmrone"
 	"izumi/scraper/bangumi"
 	"izumi/scraper/dlsite"
 	"izumi/scraper/getchu"
@@ -14,11 +15,22 @@ import (
 
 var GameScraperConstructors = map[string]func(header map[string]string, proxy string) scraper.IGameScraper{
 	bangumi.Name: bangumi.NewBangumi,
-	dlsite.Name:  dlsite.NewDlSite,
+	dlsite.Name: func(header map[string]string, proxy string) scraper.IGameScraper {
+		return dlsite.NewDlSite(header, proxy)
+	},
 	getchu.Name:  getchu.NewGetChu,
 	ggbases.Name: ggbases.NewGGBases,
 	twodfan.Name: twodfan.NewTwoDFan,
 	vndb.Name:    vndb.NewVNDB,
+}
+
+var AsmrScraperConstructors = map[string]func(header map[string]string, proxy string) scraper.IAsmrScraper{
+	dlsite.Name: func(header map[string]string, proxy string) scraper.IAsmrScraper {
+		return dlsite.NewDlSite(header, proxy)
+	},
+	asmrone.Name: func(header map[string]string, proxy string) scraper.IAsmrScraper {
+		return asmrone.NewAsmrOne(header, proxy)
+	},
 }
 
 var GameScraperMap = map[string]scraper.IGameScraper{
@@ -29,11 +41,17 @@ var GameScraperMap = map[string]scraper.IGameScraper{
 	// twodfan.TwoDFanScraper.GetName(): twodfan.TwoDFanScraper,
 }
 
+var AsmrScraperMap = map[string]scraper.IAsmrScraper{}
+
 func RegisterScraper(scraper scraper.IGameScraper) {
 	GameScraperMap[scraper.GetName()] = scraper
 }
 
-var GameScraperPolicyMap = model.ScraperPolicy{
+func RegisterAsmrScraper(scraper scraper.IAsmrScraper) {
+	AsmrScraperMap[scraper.GetName()] = scraper
+}
+
+var ScraperPolicyMap = model.ScraperPolicy{
 	bangumi.Name: model.ScraperSubPolicy{
 		Header: map[string]string{
 			"User-Agent":    bangumi.DefaultHeader_UserAgent,
@@ -80,6 +98,11 @@ var GameScraperPolicyMap = model.ScraperPolicy{
 	vndb.Name: model.ScraperSubPolicy{
 		Header: map[string]string{
 			"User-Agent": vndb.DefaultHeader_UserAgent,
+		},
+	},
+	asmrone.Name: model.ScraperSubPolicy{
+		Header: map[string]string{
+			"User-Agent": bangumi.DefaultHeader_UserAgent,
 		},
 	},
 }

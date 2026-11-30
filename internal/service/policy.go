@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+
 	"izumi/db"
 	"izumi/model"
 	"izumi/scraper/event"
@@ -44,6 +45,20 @@ func (p *policy) ScraperPolicyEffect(ctx context.Context, sp *model.ScraperPolic
 			}
 		}
 	}
+	if len(event.AsmrScraperMap) == 0 {
+		for name, c := range event.AsmrScraperConstructors {
+			if s, ok := (*sp)[name]; ok {
+				event.RegisterAsmrScraper(c(s.Header, s.Proxy))
+			}
+		}
+	} else {
+		for name, scraper := range event.AsmrScraperMap {
+			if s, ok := (*sp)[name]; ok {
+				scraper.SetHeader(s.Header)
+				scraper.SetProxy(s.Proxy)
+			}
+		}
+	}
 }
 
 func (p *policy) PolicyEffect(ctx context.Context) error {
@@ -74,7 +89,7 @@ func (p *policy) PolicyEffect(ctx context.Context) error {
 		if !errors.Is(err, gorm.ErrRecordNotFound) {
 			return err
 		} else {
-			d, err := json.Marshal(event.GameScraperPolicyMap)
+			d, err := json.Marshal(event.ScraperPolicyMap)
 			if err != nil {
 				return err
 			}

@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"izumi/config"
+	"izumi/constant"
 	"izumi/internal/handler"
 	"izumi/model"
 	"izumi/scraper"
@@ -45,6 +46,7 @@ var (
 	DlSiteSearchUrl = []string{"https://www.dlsite.com/maniax/fsr/=/language/jp/sex_category%5B0%5D/male/keyword/", "keyword", "/ana_flg/all/order%5B0%5D/trend/work_type_category%5B0%5D/game/work_type_category_name%5B0%5D/%E3%82%B2%E3%83%BC%E3%83%A0/options_and_or/and/options%5B0%5D/JPN/options%5B1%5D/CHI_HANS/options%5B2%5D/CHI_HANT/options%5B3%5D/NM/options_name%5B0%5D/%E6%97%A5%E6%9C%AC%E8%AA%9E%E4%BD%9C%E5%93%81/options_name%5B1%5D/%E7%B0%A1%E4%BD%93%E5%AD%97%E4%BD%9C%E5%93%81/options_name%5B2%5D/%E7%B9%81%E4%BD%93%E5%AD%97%E4%BD%9C%E5%93%81/options_name%5B3%5D/%E8%A8%80%E8%AA%9E%E4%B8%8D%E5%95%8F%E4%BD%9C%E5%93%81/per_page/30/page/", "page", "/show_type/1/from/fs.detail"}
 	DlSitePriceUrl  = "https://www.dlsite.com/pro/product/info/ajax?product_id=%s&cdn_cache_min=1"
 	DlSiteVideoApi  = "https://chobit.cc/api/v1/dlsite/embed?workno=%s&_=%d"
+	DlSiteItemUrl   = "https://www.dlsite.com/maniax/work/=/product_id/%s.html"
 )
 
 type DlSite struct {
@@ -58,7 +60,7 @@ type DlSite struct {
 	http      *httpx.Client
 }
 
-func NewDlSite(header map[string]string, proxy string) scraper.IGameScraper {
+func NewDlSite(header map[string]string, proxy string) *DlSite {
 	if header == nil {
 		header = map[string]string{}
 	}
@@ -186,14 +188,7 @@ func (ds *DlSite) GetGameItem(uri string) (*scraper.GameItem, error) {
 	}
 	item := &scraper.GameItem{GameVo: handler.GameVo{Links: []model.Link{{Name: Name, Url: uri, Type: model.LinkTypeSource}}}, ScraperName: ds.name}
 
-	id := ""
-	arr := strings.Split(uri, "/")
-	if len(arr) > 2 {
-		id = arr[len(arr)-1]
-		if len(id) > 5 {
-			id = id[:len(id)-5]
-		}
-	}
+	id := GetIDFromUri(uri)
 	if id != "" {
 		item.RelIDs = append(item.RelIDs, fmt.Sprintf("%s:%s", Name, id))
 	}
@@ -482,4 +477,52 @@ func (ds *DlSite) GetItemCharacter(node *goquery.Document) ([]handler.CharacterV
 	}
 
 	return characters, staff, nil
+}
+
+func Lang2Code(lang string) string {
+	switch lang {
+	case "中文(简体字)", "简体中文", "中国語(繁体字)":
+		return constant.LANG_ZH_CN
+	case "繁体中文", "中文(繁体字)", "中国語(簡体字)":
+		return constant.LANG_ZH_TW
+	case "日语":
+		return constant.LANG_JA
+	default:
+		return constant.LANG_JA
+	}
+}
+
+func GetIDFromUri(uri string) string {
+	id := ""
+	arr := strings.Split(uri, "/")
+	if len(arr) > 2 {
+		id = arr[len(arr)-1]
+		if len(id) > 5 {
+			id = id[:len(id)-5]
+		}
+	}
+	return id
+}
+
+func GetRelID(id string) (string, error) {
+	client := http.Client{
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			return http.ErrUseLastResponse
+		},
+	}
+	uri := fmt.Sprintf(DlSiteItemUrl, id)
+	req, err := http.NewRequest(http.MethodGet, uri, nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Add("User-Agnet", config.DefaultUserAgent)
+	resp, err := client.Do(req)
+	if err != nil {
+		return "", err
+	}
+	if resp.StatusCode != http.StatusFound {
+		return "", nil
+	}
+	loc := resp.Header.Get("location")
+	return GetIDFromUri(loc), nil
 }

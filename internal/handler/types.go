@@ -274,3 +274,91 @@ type SeriesVo struct {
 	Games     int64     `json:"games"`
 	CreatedAt time.Time `json:"created_at"`
 }
+
+type ASMRVo struct {
+	ID          uint    `gorm:"primaryKey" json:"id"`
+	Cover       string  `json:"cover"`
+	Price       int64   `json:"price"`
+	Currency    string  `json:"currency"`
+	Rate        float64 `json:"rate"`
+	RateCnt     int     `json:"rate_cnt"`
+	Duration    int64   `json:"duration"`
+	AgeCategory string  `json:"age_category"`
+
+	BrandID uint `json:"brand_id"`
+
+	Brand *model.Brand      `gorm:"foreignKey:BrandID" json:"brand"`
+	Works []*model.ASMRWork `gorm:"foreignKey:ASMRID" json:"works"`
+	Staff []*StaffVo        `gorm:"many2many:asmr_staff" json:"staff"`
+	Tags  []*model.Tag      `gorm:"many2many:asmr_tag" json:"tags"`
+}
+
+func ASMRVo2Info(vo *ASMRVo) model.ASMR {
+	if vo == nil {
+		return model.ASMR{}
+	}
+	return model.ASMR{
+		Cover:       vo.Cover,
+		Price:       vo.Price,
+		Currency:    vo.Currency,
+		Rate:        vo.Rate,
+		RateCnt:     vo.RateCnt,
+		Duration:    vo.Duration,
+		AgeCategory: vo.AgeCategory,
+	}
+}
+
+func ASMR2Vo(asmr *model.ASMR, asmrStaff []*model.ASMRStaff) ASMRVo {
+	if asmr == nil {
+		return ASMRVo{}
+	}
+	staffM := map[uint]*model.ASMRStaff{}
+	for _, s := range asmrStaff {
+		staffM[s.PersonID] = s
+	}
+	staffVos := []*StaffVo{}
+	for _, s := range asmr.Staff {
+		relations := []model.PersonRelation{}
+		as, ok := staffM[s.ID]
+		if ok {
+			relations = as.Relations
+		}
+		staffVos = append(staffVos, &StaffVo{
+			ID:       s.ID,
+			Name:     s.Name,
+			Relation: relations,
+		})
+	}
+	return ASMRVo{
+		ID:          asmr.ID,
+		Cover:       asmr.Cover,
+		Price:       asmr.Price,
+		Currency:    asmr.Currency,
+		Rate:        asmr.Rate,
+		RateCnt:     asmr.RateCnt,
+		Duration:    asmr.Duration,
+		Brand:       &asmr.Brand,
+		Works:       asmr.Works,
+		Tags:        asmr.Tags,
+		AgeCategory: asmr.AgeCategory,
+		Staff:       staffVos,
+	}
+}
+
+type AsmrListReq struct {
+	Keyword          string      `json:"keyword"`
+	FullText         bool        `json:"full_text"`
+	TagIDs           []uint      `json:"tags"`
+	Series           uint        `json:"series"`
+	Staff            string      `json:"staff"`
+	Brand            uint        `json:"brand"`
+	ReleaseDateRange []time.Time `json:"issue_date_range"`
+	CreatedAtRange   []time.Time `json:"created_at_range"`
+	Page             int         `json:"page"`
+	PageSize         int         `json:"page_size"`
+	OrderBy          string      `json:"order_by"`
+}
+
+type AsmrLoadReq struct {
+	Path string `json:"path"`
+}

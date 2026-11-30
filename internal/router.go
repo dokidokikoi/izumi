@@ -1,6 +1,7 @@
 package internal
 
 import (
+	"izumi/internal/handler/asmr"
 	"izumi/internal/handler/brand"
 	"izumi/internal/handler/category"
 	"izumi/internal/handler/character"
@@ -138,5 +139,14 @@ func Install(r gin.IRouter) {
 	systemTaskG := r.Group("/system_task")
 	{
 		systemTaskG.GET("", middleware.PreHandle(systemTaskH.List))
+	}
+
+	asmrH := asmr.NewHandler()
+	asmrG := r.Group("/asmr")
+	{
+		asmrG.POST("load", middleware.PreHandle(asmrH.LoadOne))
+		asmrG.POST("loadAll", middleware.PreHandle(asmrH.LoadAll))
+		asmrG.POST("search", middleware.PreHandle(asmrH.Search))
+		asmrG.GET("/:id", middleware.PreHandle(asmrH.Get))
 	}
 }

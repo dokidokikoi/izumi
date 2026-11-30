@@ -21,3 +21,15 @@ const (
 	EVENT_INFO_FILE_LOAD        = "load"
 	EVENT_INFO_FILE_LOADING     = "loading"
 )
+
+const (
+	LANG_ZH_CN = "zh-cn"
+	LANG_ZH_TW = "zh-tw"
+	LANG_JA    = "ja"
+)
+
+const (
+	AGE_ADULT   = "adult"
+	AGE_R15     = "r15"
+	AGE_GENERAL = "general"
+)

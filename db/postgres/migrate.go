@@ -34,6 +34,11 @@ var migrateTables = []any{
 	&model.GameStaff{},
 	&model.GameInstance{},
 
+	&model.ASMR{},
+	&model.ASMRWork{},
+	&model.ASMRStaff{},
+	&model.ASMRTag{},
+
 	// System domain
 	&model.Task{},
 	&model.Policy{},

@@ -28,6 +28,14 @@ type IGameScraper interface {
 	SetProxy(proxy string)
 }
 
+type IAsmrScraper interface {
+	GetASMRItem(url string) (*handler.ASMRVo, error)
+
+	GetName() string
+	SetHeader(header map[string]string)
+	SetProxy(proxy string)
+}
+
 type ComicItem struct {
 	handler.GameVo
 	ScraperName string `json:"scraper_name"`
