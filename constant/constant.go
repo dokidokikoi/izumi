@@ -23,9 +23,12 @@ const (
 )
 
 const (
-	LANG_ZH_CN = "zh-cn"
-	LANG_ZH_TW = "zh-tw"
-	LANG_JA    = "ja"
+	LANG_ZH_CN  = "zh-cn"
+	LANG_ZH_TW  = "zh-tw"
+	LANG_JA     = "ja"
+	LANG_EN     = "en"
+	LANG_KO     = "ko"
+	LANG_UNKNOW = "unknow"
 )
 
 const (

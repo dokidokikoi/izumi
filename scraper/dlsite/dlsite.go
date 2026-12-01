@@ -487,8 +487,12 @@ func Lang2Code(lang string) string {
 		return constant.LANG_ZH_TW
 	case "日语":
 		return constant.LANG_JA
+	case "英語", "英语":
+		return constant.LANG_EN
+	case "韓国語", "韩语":
+		return constant.LANG_KO
 	default:
-		return constant.LANG_JA
+		return constant.LANG_UNKNOW
 	}
 }
 

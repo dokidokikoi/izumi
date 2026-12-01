@@ -62,7 +62,7 @@ func (asrv *asmr) Search(ctx context.Context, param handler.AsmrListReq, opt *me
 		ids = append(ids, a.ID)
 	}
 	if len(ids) > 0 {
-		as, err = asrv.store.Asmr().ListComplex(ctx, &model.ASMR{}, &meta.WhereNode{
+		tmpAs, err := asrv.store.Asmr().ListComplex(ctx, &model.ASMR{}, &meta.WhereNode{
 			Conditions: []*meta.Condition{
 				{
 					Field:    "id",
@@ -73,6 +73,14 @@ func (asrv *asmr) Search(ctx context.Context, param handler.AsmrListReq, opt *me
 		}, &meta.ListOption{GetOption: meta.GetOption{Preload: []string{"Brand", "Tags", "Works", "Staff"}}})
 		if err != nil {
 			return 0, nil, err
+		}
+		// 保持顺序
+		asmrM := map[uint]*model.ASMR{}
+		for _, a := range tmpAs {
+			asmrM[a.ID] = a
+		}
+		for i := range as {
+			as[i] = asmrM[as[i].ID]
 		}
 
 		asmrStaff, err := asrv.store.AsmrStaff().ListComplex(ctx, &model.ASMRStaff{}, &meta.WhereNode{
