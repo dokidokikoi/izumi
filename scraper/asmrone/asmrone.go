@@ -150,8 +150,7 @@ func (ao *AsmrOne) GetASMRItem(id string) (*handler.ASMRVo, error) {
 	for i, le := range info.LanguageEditions {
 		asmr.Works = append(asmr.Works, &model.ASMRWork{
 			RelIDs:   []string{le.WorkNo},
-			Language: Lang2Code(le.Label),
-			Links:    []model.Link{{Name: Name, Type: model.LinkTypeSource, Url: fmt.Sprintf(AsmrOneWorkUri, le.WorkNo)}},
+			Language: dlsite.Lang2Code(le.Label),
 		})
 		langM[asmr.Works[len(asmr.Works)-1].Language] = asmr.Works[len(asmr.Works)-1]
 		group.Go(func() error {
@@ -190,7 +189,7 @@ func (ao *AsmrOne) GetASMRItem(id string) (*handler.ASMRVo, error) {
 	group.Wait()
 
 	for _, le := range info.OtherLanguageEditionsInDB {
-		code := Lang2Code(le.Lang)
+		code := dlsite.Lang2Code(le.Lang)
 		work, ok := langM[code]
 		if ok {
 			work.RelIDs = tools.NewSet(append(work.RelIDs, le.SourceID)...).Slice()
@@ -199,14 +198,17 @@ func (ao *AsmrOne) GetASMRItem(id string) (*handler.ASMRVo, error) {
 			delete(langM, code)
 		}
 	}
-	if len(langM) == 1 {
-		for _, work := range langM {
-			work.RelIDs = tools.NewSet(append(work.RelIDs, info.SourceID)...).Slice()
-			work.Title = info.Title
-			work.ReleaseDate = tools.Str2Time(info.Release)
-			work.Links = []model.Link{{Name: Name, Type: model.LinkTypeSource, Url: fmt.Sprintf(AsmrOneWorkUri, info.SourceID)}}
-			work.SaleCnt = info.DlCount
-		}
+
+	currentLang := constant.LANG_JA
+	if info.TranslationInfo.Lang != nil {
+		currentLang = dlsite.Lang2Code(*info.TranslationInfo.Lang)
+	}
+	if work, ok := langM[currentLang]; ok {
+		work.RelIDs = tools.NewSet(append(work.RelIDs, info.SourceID)...).Slice()
+		work.Title = info.Title
+		work.ReleaseDate = tools.Str2Time(info.Release)
+		work.Links = []model.Link{{Name: Name, Type: model.LinkTypeSource, Url: fmt.Sprintf(AsmrOneWorkUri, info.SourceID)}}
+		work.SaleCnt = info.DlCount
 	}
 
 	return asmr, nil
@@ -236,17 +238,4 @@ func (ao *AsmrOne) GetWorkTags(id string) ([]*model.Tag, error) {
 		})
 	}
 	return tags, nil
-}
-
-func Lang2Code(lang string) string {
-	switch lang {
-	case "日本語":
-		return constant.LANG_JA
-	case "繁體中文", "繁体中文":
-		return constant.LANG_ZH_TW
-	case "简体中文", "簡体中文":
-		return constant.LANG_ZH_CN
-	default:
-		return constant.LANG_JA
-	}
 }

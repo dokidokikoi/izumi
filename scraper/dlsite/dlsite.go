@@ -481,15 +481,15 @@ func (ds *DlSite) GetItemCharacter(node *goquery.Document) ([]handler.CharacterV
 
 func Lang2Code(lang string) string {
 	switch lang {
-	case "中文(简体字)", "简体中文", "中国語(繁体字)":
+	case "中文(简体字)", "简体中文", "簡体中文", "中国語(簡体字)", "CHI_HANS":
 		return constant.LANG_ZH_CN
-	case "繁体中文", "中文(繁体字)", "中国語(簡体字)":
+	case "繁体中文", "中文(繁体字)", "中国語(繁体字)", "CHI_HANT":
 		return constant.LANG_ZH_TW
-	case "日语":
+	case "日语", "日本語", "JPN":
 		return constant.LANG_JA
-	case "英語", "英语":
+	case "英語", "英语", "ENG":
 		return constant.LANG_EN
-	case "韓国語", "韩语":
+	case "韓国語", "韩语", "KO_KR":
 		return constant.LANG_KO
 	default:
 		return constant.LANG_UNKNOW

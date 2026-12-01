@@ -22,6 +22,7 @@ type WorkInfo struct {
 	MainCoverUrl              string              `json:"mainCoverUrl"`
 	Price                     int64               `json:"price"`
 	Circle                    Circle              `json:"circle"`
+	TranslationInfo           TranslationInfo     `json:"translation_info"`
 }
 
 type Circle struct {
@@ -52,4 +53,9 @@ type Tag struct {
 type VA struct {
 	ID   string `json:"id"`
 	Name string `json:"name"`
+}
+
+type TranslationInfo struct {
+	Lang           *string `json:"lang"`
+	OriginalWorkno *string `json:"original_workno"`
 }

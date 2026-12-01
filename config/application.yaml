@@ -8,6 +8,58 @@ postgresql:
 #  database: /data/db/izumi.db
 app:
   port: 19876
+scraper:
+  http:
+    timeout_seconds: 30
+    max_retries: 2
+    retry_wait_ms: 250
+    retry_max_wait_ms: 1500
+    qps: 3
+    burst: 6
+    max_concurrency: 6
+    # 数据源级覆盖；不写则继承上面的全局值
+    sites:
+      vndb:
+        max_concurrency: 6
+      bangumi:
+        max_concurrency: 6
+      dlsite:
+        max_concurrency: 6
+      getchu:
+        max_concurrency: 6
+      twodfan:
+        max_concurrency: 6
+    # host 级限速（精确匹配）；未列出的 host 使用站点级 qps/burst
+    hosts:
+      - host: api.vndb.org
+        qps: 0.6
+        burst: 3
+      - host: t.vndb.org
+        qps: 8
+        burst: 16
+      - host: api.bgm.tv
+        qps: 3
+        burst: 6
+      - host: lain.bgm.tv
+        qps: 8
+        burst: 16
+      - host: www.dlsite.com
+        qps: 3
+        burst: 6
+      - host: img.dlsite.jp
+        qps: 8
+        burst: 16
+      - host: www.getchu.com
+        qps: 3
+        burst: 6
+      - host: 2dfan.com
+        qps: 3
+        burst: 6
+      - host: img.achost.top
+        qps: 8
+        burst: 16
+  image:
+    save_concurrency: 8
 log:
   - filename: ./log/info.log
     level_range: "[info,error)"
