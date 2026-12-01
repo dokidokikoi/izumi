@@ -14,6 +14,19 @@ type WorkInfo struct {
 	Tags                      []Tag               `json:"tags"`
 	Title                     string              `json:"title"`
 	VAS                       []VA                `json:"vas"`
+	ThumbnailCoverUrl         string              `json:"thumbnailCoverUrl"`
+	RateAverage2dp            float64             `json:"rate_average_2dp"`
+	RateCount                 int                 `json:"rate_count"`
+	Release                   string              `json:"release"`
+	ReviewBount               int                 `json:"review_count"`
+	MainCoverUrl              string              `json:"mainCoverUrl"`
+	Price                     int64               `json:"price"`
+	Circle                    Circle              `json:"circle"`
+}
+
+type Circle struct {
+	Name     string `json:"name"`
+	SourceID string `json:"source_id"`
 }
 
 type LanguageEdition struct {
@@ -28,6 +41,7 @@ type LanguageEdition struct {
 type LanguageEditionDB struct {
 	SourceID string `json:"source_id"`
 	Lang     string `json:"lang"`
+	Title    string `json:"title"`
 }
 
 type Tag struct {

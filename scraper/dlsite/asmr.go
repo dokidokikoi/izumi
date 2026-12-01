@@ -77,7 +77,7 @@ func (ds *DlSite) GetASMRItem(id string) (*handler.ASMRVo, error) {
 		Name: brandName,
 	}
 	if brandID != "" {
-		asmr.Brand.RelIDS = append(asmr.Brand.RelIDS, brandID)
+		asmr.Brand.RelIDs = append(asmr.Brand.RelIDs, brandID)
 	}
 
 	saleCntM := map[string]int{}
@@ -195,9 +195,11 @@ func (ds *DlSite) GetASMRItem(id string) (*handler.ASMRVo, error) {
 					zaplog.L().With(zap.Error(err), zap.String("workID", workID)).Error("ds.GetASMRWork()")
 				}
 
-				lock.Lock()
-				asmr.Works = append(asmr.Works, work)
-				lock.Unlock()
+				if work != nil {
+					lock.Lock()
+					asmr.Works = append(asmr.Works, work)
+					lock.Unlock()
+				}
 				return nil
 			})
 		})

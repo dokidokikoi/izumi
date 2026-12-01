@@ -173,16 +173,20 @@ func (asrv *asmr) UpsertL(ctx context.Context, vo *handler.ASMRVo) error {
 
 	if len(vo.Tags) > 0 {
 		asmrTags := []*model.ASMRTag{}
+		tagSet := tools.NewSet[uint]()
 		tagSrv := NewTag(db)
 		for _, tag := range vo.Tags {
 			err := tagSrv.CreateL(ctx, tag)
 			if err != nil {
 				return err
 			}
-			asmrTags = append(asmrTags, &model.ASMRTag{
-				ASMRID: asmr.ID,
-				TagID:  tag.ID,
-			})
+			if !tagSet.Has(tag.ID) {
+				tagSet.Add(tag.ID)
+				asmrTags = append(asmrTags, &model.ASMRTag{
+					ASMRID: asmr.ID,
+					TagID:  tag.ID,
+				})
+			}
 		}
 		tx := db.Transaction().Begin()
 		err := tx.AsmrTag().Delete(ctx, &model.ASMRTag{ASMRID: asmr.ID}, nil)
@@ -203,6 +207,18 @@ func (asrv *asmr) UpsertL(ctx context.Context, vo *handler.ASMRVo) error {
 	}
 
 	if len(vo.Staff) > 0 {
+		staffM := map[string]*handler.StaffVo{}
+		var staffVos []*handler.StaffVo
+		for _, staff := range vo.Staff {
+			vo, ok := staffM[staff.Name]
+			if ok {
+				vo.Relation = append(vo.Relation, staff.Relation...)
+			} else {
+				staffM[staff.Name] = staff
+				staffVos = append(staffVos, staff)
+			}
+		}
+		vo.Staff = staffVos
 		asmrStaff := []*model.ASMRStaff{}
 		for _, staff := range vo.Staff {
 			staff.ID = 0
@@ -387,7 +403,8 @@ func (asrv *asmr) load(_ context.Context, path string) (*handler.ASMRVo, error) 
 		var err error
 		mainAsmr, err = dlsiteScraper.GetASMRItem(id)
 		if err != nil {
-			return err
+			zaplog.L().With(zap.Error(err), zap.String("path", path)).Error("dlsiteScreaper.GetASMRItem()")
+			return nil
 		}
 		return nil
 	})
@@ -401,6 +418,7 @@ func (asrv *asmr) load(_ context.Context, path string) (*handler.ASMRVo, error) 
 		var err error
 		subAsmr, err = asmrOneScraper.GetASMRItem(id)
 		if err != nil {
+			zaplog.L().With(zap.Error(err), zap.String("path", path)).Error("asmrOneScreaper.GetASMRItem()")
 			return nil
 		}
 		return nil
@@ -409,6 +427,14 @@ func (asrv *asmr) load(_ context.Context, path string) (*handler.ASMRVo, error) 
 	err := group.Wait()
 	if err != nil {
 		return nil, err
+	}
+
+	if mainAsmr == nil && subAsmr == nil {
+		return nil, fmt.Errorf("all scraper failed, path: %s", path)
+	}
+	if mainAsmr == nil {
+		mainAsmr = subAsmr
+		subAsmr = nil
 	}
 
 	if subAsmr != nil {

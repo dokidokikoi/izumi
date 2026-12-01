@@ -147,6 +147,7 @@ func Install(r gin.IRouter) {
 		asmrG.POST("load", middleware.PreHandle(asmrH.LoadOne))
 		asmrG.POST("loadAll", middleware.PreHandle(asmrH.LoadAll))
 		asmrG.POST("search", middleware.PreHandle(asmrH.Search))
+		asmrG.GET("/work/:workId/file", asmrH.File)
 		asmrG.GET("/:id", middleware.PreHandle(asmrH.Get))
 	}
 }

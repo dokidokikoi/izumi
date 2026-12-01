@@ -108,7 +108,21 @@ func (ao *AsmrOne) GetASMRItem(id string) (*handler.ASMRVo, error) {
 		return nil, err
 	}
 
-	asmr := &handler.ASMRVo{Duration: info.Duration, AgeCategory: info.AgeCategoryString}
+	asmr := &handler.ASMRVo{
+		Duration:    info.Duration,
+		AgeCategory: info.AgeCategoryString,
+		Cover:       info.MainCoverUrl,
+		Price:       info.Price,
+		Currency:    "JPY",
+		Rate:        info.RateAverage2dp,
+		RateCnt:     info.RateCount,
+	}
+	if info.Circle.Name != "" {
+		asmr.Brand = &model.Brand{
+			RelIDs: []string{fmt.Sprintf("%s:%s", dlsite.Name, info.Circle.SourceID)},
+			Name:   info.Circle.Name,
+		}
+	}
 	tagSet := tools.NewSet[string]()
 	for _, t := range info.Tags {
 		tagSet.Add(t.Name)
@@ -124,6 +138,12 @@ func (ao *AsmrOne) GetASMRItem(id string) (*handler.ASMRVo, error) {
 		})
 	}
 
+	if len(info.LanguageEditions) == 0 {
+		info.LanguageEditions = append(info.LanguageEditions, LanguageEdition{
+			WorkNo: info.SourceID,
+			Label:  "日本語",
+		})
+	}
 	var lock sync.Mutex
 	langM := map[string]*model.ASMRWork{}
 	group := errgroup.Group{}
@@ -175,13 +195,17 @@ func (ao *AsmrOne) GetASMRItem(id string) (*handler.ASMRVo, error) {
 		if ok {
 			work.RelIDs = tools.NewSet(append(work.RelIDs, le.SourceID)...).Slice()
 			work.Links = []model.Link{{Name: Name, Type: model.LinkTypeSource, Url: fmt.Sprintf(AsmrOneWorkUri, le.SourceID)}}
+			work.Title = le.Title
 			delete(langM, code)
 		}
 	}
 	if len(langM) == 1 {
 		for _, work := range langM {
 			work.RelIDs = tools.NewSet(append(work.RelIDs, info.SourceID)...).Slice()
+			work.Title = info.Title
+			work.ReleaseDate = tools.Str2Time(info.Release)
 			work.Links = []model.Link{{Name: Name, Type: model.LinkTypeSource, Url: fmt.Sprintf(AsmrOneWorkUri, info.SourceID)}}
+			work.SaleCnt = info.DlCount
 		}
 	}
 

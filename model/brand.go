@@ -9,7 +9,7 @@ import (
 
 type Brand struct {
 	ID        uint                      `gorm:"primaryKey" json:"id"`
-	RelIDS    pq.StringArray            `gorm:"type:text[]" json:"rel_ids"`
+	RelIDs    pq.StringArray            `gorm:"type:text[]" json:"rel_ids"`
 	Name      string                    `gorm:"type:varchar(255);unique" json:"name"`
 	Links     datatypes.JSONSlice[Link] `gorm:"type:jsonb" json:"link"`
 	CreatedAt time.Time                 `gorm:"autoCreateTime:milli" json:"created_at"`

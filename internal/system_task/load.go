@@ -337,6 +337,9 @@ func LoadAsmrTask(paths []string, t *model.SystemTask) {
 			}
 			proccess = i + 1
 			path = workPath
+			if i%10 == 0 {
+				time.Sleep(time.Millisecond * 500)
+			}
 		}
 	}()
 }
