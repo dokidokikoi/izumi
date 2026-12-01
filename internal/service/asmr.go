@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -444,6 +445,11 @@ func (asrv *asmr) load(_ context.Context, path string) (*handler.ASMRVo, error) 
 		mainAsmr = subAsmr
 		subAsmr = nil
 	}
+
+	data1, _ := json.Marshal(mainAsmr)
+	data2, _ := json.Marshal(subAsmr)
+	fmt.Println("mainAsmr:", string(data1))
+	fmt.Println("subAsmr:", string(data2))
 
 	if subAsmr != nil {
 		mainAsmr.Tags = subAsmr.Tags
