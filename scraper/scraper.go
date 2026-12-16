@@ -37,12 +37,12 @@ type IAsmrScraper interface {
 }
 
 type ComicItem struct {
-	handler.GameVo
+	handler.ComicVo
 	ScraperName string `json:"scraper_name"`
 }
 
 type IComicScraper interface {
-	GetComicItem(url string) (*GameItem, error)
+	GetComicItem(url string) (*ComicItem, error)
 	SearchComic(keyword string, page int) ([]*SearchItem, error)
 
 	GetName() string

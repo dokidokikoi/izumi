@@ -67,6 +67,16 @@ func DefaultScraperConfig() ScraperConfig {
 			QPS:                defaultScraperQPS,
 			Burst:              defaultScraperBurst,
 			MaxConcurrency:     defaultScraperMaxConcurrency,
+			Sites: map[string]ScraperSiteConfig{
+				"vndb":    {MaxConcurrency: 6},
+				"bangumi": {MaxConcurrency: 6},
+				"dlsite":  {MaxConcurrency: 6},
+				"getchu":  {MaxConcurrency: 6},
+				"twodfan": {MaxConcurrency: 6},
+				"nhentai": {QPS: 1, Burst: 2, MaxConcurrency: 2},
+				"ehentai": {QPS: 1, Burst: 2, MaxConcurrency: 2},
+				"hitomi":  {QPS: 1, Burst: 2, MaxConcurrency: 2},
+			},
 			Hosts: []ScraperHostConfig{
 				{Host: "api.vndb.org", QPS: 0.6, Burst: 3},
 				{Host: "t.vndb.org", QPS: 8, Burst: 16},
@@ -77,6 +87,12 @@ func DefaultScraperConfig() ScraperConfig {
 				{Host: "www.getchu.com", QPS: 3, Burst: 6},
 				{Host: "2dfan.com", QPS: 3, Burst: 6},
 				{Host: "img.achost.top", QPS: 8, Burst: 16},
+				{Host: "nhentai.net", QPS: 1, Burst: 2},
+				{Host: "t.nhentai.net", QPS: 4, Burst: 8},
+				{Host: "e-hentai.org", QPS: 1, Burst: 2},
+				{Host: "api.e-hentai.org", QPS: 1, Burst: 2},
+				{Host: "ehgt.org", QPS: 4, Burst: 8},
+				{Host: "heliotrope.saebasol.org", QPS: 1, Burst: 2},
 			},
 		},
 		Image: ScraperImageConfig{SaveConcurrency: defaultImageSaveConcurrency},
@@ -110,9 +126,34 @@ func GetScraperConfig() ScraperConfig {
 	if c.HTTP.MaxConcurrency == 0 {
 		c.HTTP.MaxConcurrency = def.HTTP.MaxConcurrency
 	}
-	if c.HTTP.Sites == nil {
-		c.HTTP.Sites = def.HTTP.Sites
+	// sites 以默认值为底，yaml 中同 name 的非零字段覆盖默认值。
+	siteM := make(map[string]ScraperSiteConfig, len(def.HTTP.Sites)+len(c.HTTP.Sites))
+	for name, s := range def.HTTP.Sites {
+		siteM[name] = s
 	}
+	for name, s := range c.HTTP.Sites {
+		if name == "" {
+			continue
+		}
+		base := siteM[name]
+		if s.QPS != 0 {
+			base.QPS = s.QPS
+		}
+		if s.Burst > 0 {
+			base.Burst = s.Burst
+		}
+		if s.MaxConcurrency != 0 {
+			base.MaxConcurrency = s.MaxConcurrency
+		}
+		if s.TimeoutSeconds > 0 {
+			base.TimeoutSeconds = s.TimeoutSeconds
+		}
+		if s.MaxRetries > 0 {
+			base.MaxRetries = s.MaxRetries
+		}
+		siteM[name] = base
+	}
+	c.HTTP.Sites = siteM
 	// hosts 以默认值为底，yaml 中同 host 的条目覆盖默认值。
 	hostM := make(map[string]ScraperHostConfig, len(def.HTTP.Hosts)+len(c.HTTP.Hosts))
 	order := make([]string, 0, len(def.HTTP.Hosts)+len(c.HTTP.Hosts))

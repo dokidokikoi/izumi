@@ -15,6 +15,8 @@ const (
 	SystemTaskTypeScrap       SystemTaskType = "scrap"
 	SystemTaskTypeDetectScrap SystemTaskType = "detect_scrap"
 	SystemTaskTypeAsmrLoad    SystemTaskType = "asmr_load"
+	SystemTaskTypeComicLoad   SystemTaskType = "comic_load"
+	SystemTaskTypeComicScrap  SystemTaskType = "comic_scrap"
 )
 
 type SystemTaskState string
@@ -37,6 +39,8 @@ type SystemTaskParam struct {
 	Path      string     `json:"path"`
 	Version   string     `json:"version"`
 	Name      string     `json:"name"`
+	ComicID   uint       `json:"comic_id,omitempty"`
+	RequestID string     `json:"request_id,omitempty"`
 }
 
 func (p *SystemTaskParam) Scan(src any) error {

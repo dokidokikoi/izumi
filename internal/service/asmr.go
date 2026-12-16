@@ -2,7 +2,6 @@ package service
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -446,11 +445,6 @@ func (asrv *asmr) load(_ context.Context, path string) (*handler.ASMRVo, error) 
 		subAsmr = nil
 	}
 
-	data1, _ := json.Marshal(mainAsmr)
-	data2, _ := json.Marshal(subAsmr)
-	fmt.Println("mainAsmr:", string(data1))
-	fmt.Println("subAsmr:", string(data2))
-
 	if subAsmr != nil {
 		mainAsmr.Tags = subAsmr.Tags
 		mainAsmr.Duration = subAsmr.Duration
@@ -494,7 +488,7 @@ func (asrv *asmr) fileType(name string) string {
 		return "aduio"
 	case ".mp4", ".mkv", ".ts", ".avi":
 		return "video"
-	case ".vtt", ".srt", ".ass":
+	case ".vtt", ".srt", ".ass", ".lrc":
 		return "subtitle"
 	}
 

@@ -5,6 +5,8 @@ import (
 
 	"izumi/db/postgres"
 	"izumi/model"
+
+	"gorm.io/gorm"
 )
 
 // IStore 定义所有数据访问方法
@@ -39,6 +41,10 @@ type IStore interface {
 	AsmrStaff() IRepo[model.ASMRStaff]
 	AsmrTag() IRepo[model.ASMRTag]
 
+	// Comic domain
+	Comic() IRepo[model.Comic]
+	ComicTag() IRepo[model.ComicTag]
+
 	// System domain
 	Task() IRepo[model.Task]
 	Policy() IRepo[model.Policy]
@@ -68,6 +74,11 @@ func GetStore() *Store {
 // NewStore 创建新 Store
 func NewStore() *Store {
 	return &Store{pg: postgres.NewStore()}
+}
+
+// NewStoreWithDB 使用已有的 gorm 连接创建 Store（主要用于测试）。
+func NewStoreWithDB(gormDB *gorm.DB) *Store {
+	return &Store{pg: &postgres.Store{DB: gormDB}}
 }
 
 // Close 关闭数据库连接
@@ -164,6 +175,15 @@ func (s *Store) AsmrStaff() IRepo[model.ASMRStaff] {
 
 func (s *Store) AsmrTag() IRepo[model.ASMRTag] {
 	return NewRepo[model.ASMRTag](s.pg.DB)
+}
+
+// Comic domain methods
+func (s *Store) Comic() IRepo[model.Comic] {
+	return NewRepo[model.Comic](s.pg.DB)
+}
+
+func (s *Store) ComicTag() IRepo[model.ComicTag] {
+	return NewRepo[model.ComicTag](s.pg.DB)
 }
 
 // System domain methods

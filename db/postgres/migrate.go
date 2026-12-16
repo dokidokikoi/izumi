@@ -39,6 +39,10 @@ var migrateTables = []any{
 	&model.ASMRStaff{},
 	&model.ASMRTag{},
 
+	// Comic domain
+	&model.Comic{},
+	&model.ComicTag{},
+
 	// System domain
 	&model.Task{},
 	&model.Policy{},

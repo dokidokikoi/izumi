@@ -5,6 +5,7 @@ import (
 	"izumi/internal/handler/brand"
 	"izumi/internal/handler/category"
 	"izumi/internal/handler/character"
+	"izumi/internal/handler/comic"
 	"izumi/internal/handler/file"
 	"izumi/internal/handler/game"
 	"izumi/internal/handler/library"
@@ -149,5 +150,28 @@ func Install(r gin.IRouter) {
 		asmrG.POST("search", middleware.PreHandle(asmrH.Search))
 		asmrG.GET("/work/:workId/file", asmrH.File)
 		asmrG.GET("/:id", middleware.PreHandle(asmrH.Get))
+	}
+
+	comicH := comic.NewHandler()
+	comicG := r.Group("/comic")
+	{
+		comicG.POST("/load/all", middleware.PreHandle(comicH.LoadAll))
+		comicG.POST("/load", middleware.PreHandle(comicH.LoadOne))
+		comicG.POST("/search", middleware.PreHandle(comicH.Search))
+		comicG.GET("/libraries", middleware.PreHandle(comicH.Libraries))
+		comicG.GET("/detail/:id", middleware.PreHandle(comicH.Get))
+		comicG.PATCH("/detail/:id", middleware.PreHandle(comicH.UpdateMetadata))
+		comicG.POST("/scraper", middleware.PreHandle(comicH.SearchScraper))
+		comicG.GET("/scraper", middleware.PreHandle(comicH.GetScraper))
+		comicG.POST("/scraper/scrape", middleware.PreHandle(comicH.Scrape))
+		comicG.POST("/scraper/merge", middleware.PreHandle(comicH.Merge))
+		comicG.POST("/scraper/auto", middleware.PreHandle(comicH.Merge))
+
+		// 阅读
+		comicG.GET("/read/:id/pages", middleware.PreHandle(comicH.Pages))
+		comicG.GET("/read/:id/page/:index", comicH.Page)
+		comicG.GET("/read/:id/cover", comicH.Cover)
+		comicG.GET("/read/:id/download", comicH.Download)
+		comicG.PATCH("/read/:id/progress", middleware.PreHandle(comicH.UpdateProgress))
 	}
 }

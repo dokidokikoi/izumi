@@ -76,6 +76,7 @@ func DoSearch(ctx context.Context, requestID string, input handler.ScraperSearch
 	task := &model.Task{
 		RequestID:   requestID,
 		ScraperName: s.GetName(),
+		MediaType:   model.MediaTypeGame,
 		Type:        model.TaskTypeSearch,
 		Param:       string(param),
 		Status:      model.TaskStatusWait,

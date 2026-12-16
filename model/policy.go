@@ -29,7 +29,7 @@ func Parse[T SystemPolicy | PlatformPolicy | LanguagePolicy | ScraperPolicy | Us
 type SystemPolicy struct {
 	GameLibrary   []string `json:"game_library"`
 	AsmrLibrary   []string `json:"asmr_library"`
-	MangaLibarary []string `json:"manga_library"`
+	MangaLibrary  []string `json:"manga_library"`
 	ScrapNameExts []string `json:"scrap_name_exts"` // 用于从游戏目录内文件名提取游戏名的后缀（按优先级），如 [".exe", ".app"]
 }
 

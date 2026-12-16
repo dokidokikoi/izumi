@@ -19,7 +19,7 @@ var (
 )
 
 func StartLibraryCache() {
-	ticker := time.NewTicker(time.Hour * 24)
+	ticker := time.NewTicker(time.Hour * 24 * 30)
 	db := db.GetStore()
 	srv := NewLibrary(db)
 

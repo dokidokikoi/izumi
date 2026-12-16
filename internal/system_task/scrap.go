@@ -70,10 +70,14 @@ type progress struct {
 }
 
 func newProgress(taskID uint) *progress {
+	return newProgressWithEvent(taskID, utils.ConcatEvent(constant.TOPIC_SCRAPER, constant.EVENT_SCRAPER_AUTOSCRAPING))
+}
+
+func newProgressWithEvent(taskID uint, event string) *progress {
 	return &progress{
 		taskID: taskID,
 		total:  progressTotal,
-		event:  utils.ConcatEvent(constant.TOPIC_SCRAPER, constant.EVENT_SCRAPER_AUTOSCRAPING),
+		event:  event,
 		stop:   make(chan struct{}),
 	}
 }

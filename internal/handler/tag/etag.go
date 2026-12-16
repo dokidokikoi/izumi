@@ -104,14 +104,17 @@ func (h Handler) ListDecided(ctx context.Context, req *struct{}, op *middleware.
 	return resp, nil
 }
 
-// DecideRequest 提交一次手动匹配：原始标签 raw -> 规范 etag (ns, key)。
+// DecideRequest 提交一次手动匹配：标签 -> 规范 etag (ns, key)。
+// TagID 用于直接指定待匹配的 tags 行（漫画标签不一定有 decided_tags 记录）；
+// Tag 保留给旧客户端，通过 decided_tags.raw 定位。
 type DecideRequest struct {
-	Tag string `json:"tag" binding:"required"`
-	NS  string `json:"ns" binding:"required"`
-	Key string `json:"key" binding:"required"`
+	TagID uint   `json:"tag_id"`
+	Tag   string `json:"tag"`
+	NS    string `json:"ns" binding:"required"`
+	Key   string `json:"key" binding:"required"`
 }
 
-// Decide 将 decided_tag 指向的 tags 行更新为规范 etag 信息。
-func (h Handler) Decide(ctx context.Context, req *DecideRequest, op *middleware.PreHandleOptions) (*struct{}, error) {
-	return nil, service.NewEtag(db.GetStore()).Decide(ctx, req.Tag, req.NS, req.Key)
+// Decide 将目标 tags 行更新为规范 etag 信息；若规范标签已存在则合并，避免重复标签。
+func (h Handler) Decide(ctx context.Context, req *DecideRequest, op *middleware.PreHandleOptions) (*model.Tag, error) {
+	return service.NewEtag(db.GetStore()).Decide(ctx, req.TagID, req.Tag, req.NS, req.Key)
 }

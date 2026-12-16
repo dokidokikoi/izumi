@@ -65,6 +65,166 @@ type GameVo struct {
 	Comment  string      `json:"comment,omitempty"`
 }
 
+// ComicVo 是漫画的读/写模型。一个压缩包对应一条 Comic 记录，
+// 因此本地文件信息（Path/FileName/Format/Size/PageCount/Cover）与刮削元数据都在同一结构里。
+type ComicVo struct {
+	ID          uint      `json:"id"`
+	UUID        string    `json:"uuid"`
+	RelIDs      []string  `json:"rel_ids"`
+	Path        string    `json:"path"`
+	LibraryPath string    `json:"library_path"`
+	FileName    string    `json:"file_name"`
+	Format      string    `json:"format"`
+	Size        int64     `json:"size"`
+	PageCount   int       `json:"page_count"`
+	ModTime     time.Time `json:"mod_time"`
+
+	Name      string       `json:"name"`
+	Alias     []string     `json:"alias"`
+	Cover     string       `json:"cover"`
+	Type      string       `json:"type"`
+	Language  string       `json:"language"`
+	Series    string       `json:"series"`
+	IssueDate time.Time    `json:"issue_date"`
+	Story     string       `json:"story"`
+	Uploader  string       `json:"uploader"`
+	Rating    float64      `json:"rating"`
+	Favorites int          `json:"favorites"`
+	Tags      []*model.Tag `json:"tags"`
+	Links     []model.Link `json:"links"`
+	OtherInfo string       `json:"other_info"`
+	Scraped   bool         `json:"scraped"`
+	ScrapedAt *time.Time   `json:"scraped_at"`
+	// 阅读进度（页码从 0 开始；LastReadAt 为空表示未阅读）。
+	LastReadPage int        `json:"last_read_page"`
+	LastReadAt   *time.Time `json:"last_read_at"`
+
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+type ComicListReq struct {
+	Keyword        string      `json:"keyword"`
+	Tags           []uint      `json:"tags"`
+	Type           string      `json:"type"`
+	Language       string      `json:"language"`
+	Library        string      `json:"library"`
+	IssueDateRange []time.Time `json:"issue_date_range"`
+	CreatedAtRange []time.Time `json:"created_at_range"`
+	FullText       bool        `json:"full_text"`
+	Scraped        *bool       `json:"scraped"`
+	Page           int         `json:"page"`
+	PageSize       int         `json:"page_size"`
+	OrderBy        string      `json:"order_by"`
+}
+
+// ComicLibraryVo 是漫画库大分类（一个 manga_library 根目录）。
+type ComicLibraryVo struct {
+	Path       string `json:"path"`
+	Name       string `json:"name"`
+	ComicCount int64  `json:"comic_count"`
+	CoverIDs   []uint `json:"cover_ids"`
+}
+
+// ComicUpdateReq 是漫画元数据的编辑请求，仅包含可手动修改的字段。
+type ComicUpdateReq struct {
+	Name      *string       `json:"name"`
+	Alias     *[]string     `json:"alias"`
+	Type      *string       `json:"type"`
+	Language  *string       `json:"language"`
+	Series    *string       `json:"series"`
+	IssueDate *string       `json:"issue_date"`
+	Story     *string       `json:"story"`
+	Uploader  *string       `json:"uploader"`
+	Rating    *float64      `json:"rating"`
+	Favorites *int          `json:"favorites"`
+	Tags      *[]model.Tag  `json:"tags"`
+	Links     *[]model.Link `json:"links"`
+}
+
+func Vo2Comic(vo ComicVo) model.Comic {
+	return model.Comic{
+		ID:           vo.ID,
+		UUID:         vo.UUID,
+		RelIDs:       vo.RelIDs,
+		Path:         strings.TrimSpace(vo.Path),
+		LibraryPath:  strings.TrimSpace(vo.LibraryPath),
+		FileName:     vo.FileName,
+		Format:       vo.Format,
+		Size:         vo.Size,
+		PageCount:    vo.PageCount,
+		ModTime:      vo.ModTime,
+		Name:         strings.TrimSpace(vo.Name),
+		Alias:        vo.Alias,
+		Cover:        vo.Cover,
+		Type:         strings.TrimSpace(vo.Type),
+		Language:     strings.TrimSpace(vo.Language),
+		Series:       strings.TrimSpace(vo.Series),
+		IssueDate:    vo.IssueDate,
+		Story:        strings.TrimSpace(vo.Story),
+		Uploader:     strings.TrimSpace(vo.Uploader),
+		Rating:       vo.Rating,
+		Favorites:    vo.Favorites,
+		Tags:         vo.Tags,
+		Links:        vo.Links,
+		OtherInfo:    strings.TrimSpace(vo.OtherInfo),
+		ScrapedAt:    vo.ScrapedAt,
+		Scraped:      vo.Scraped,
+		LastReadPage: vo.LastReadPage,
+		LastReadAt:   vo.LastReadAt,
+	}
+}
+
+func Comic2Vo(c model.Comic) ComicVo {
+	return ComicVo{
+		ID:           c.ID,
+		UUID:         c.UUID,
+		RelIDs:       c.RelIDs,
+		Path:         c.Path,
+		LibraryPath:  c.LibraryPath,
+		FileName:     c.FileName,
+		Format:       c.Format,
+		Size:         c.Size,
+		PageCount:    c.PageCount,
+		ModTime:      c.ModTime,
+		Name:         c.Name,
+		Alias:        c.Alias,
+		Cover:        c.Cover,
+		Type:         c.Type,
+		Language:     c.Language,
+		Series:       c.Series,
+		IssueDate:    c.IssueDate,
+		Story:        c.Story,
+		Uploader:     c.Uploader,
+		Rating:       c.Rating,
+		Favorites:    c.Favorites,
+		Tags:         filterComicTags(c.Tags),
+		Links:        c.Links,
+		OtherInfo:    c.OtherInfo,
+		Scraped:      c.Scraped || c.ScrapedAt != nil,
+		ScrapedAt:    c.ScrapedAt,
+		LastReadPage: c.LastReadPage,
+		LastReadAt:   c.LastReadAt,
+		CreatedAt:    c.CreatedAt,
+		UpdatedAt:    c.UpdatedAt,
+	}
+}
+
+// filterComicTags 语言由 Comic.Language 字段单独维护，不保存数据源的 language 命名空间标签。
+func filterComicTags(tags []*model.Tag) []*model.Tag {
+	if len(tags) == 0 {
+		return tags
+	}
+	out := make([]*model.Tag, 0, len(tags))
+	for _, t := range tags {
+		if t == nil || t.NS == model.NS_LANUGAGE {
+			continue
+		}
+		out = append(out, t)
+	}
+	return out
+}
+
 func Vo2Game(game GameVo) model.Game {
 	return model.Game{
 		ID:       game.ID,

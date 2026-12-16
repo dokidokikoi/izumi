@@ -3,6 +3,7 @@ package tag
 import (
 	"context"
 	"izumi/db"
+	"izumi/internal/service"
 	"izumi/model"
 
 	meta "github.com/dokidokikoi/go-common/meta/option"
@@ -10,10 +11,11 @@ import (
 )
 
 type ListRequest struct {
-	Ns       string `form:"ns"`
-	Key      string `form:"key"`
-	Page     int    `form:"page"`
-	PageSize int    `form:"page_size"`
+	Ns        string `form:"ns"`
+	Key       string `form:"key"`
+	MediaType string `form:"media_type"`
+	Page      int    `form:"page"`
+	PageSize  int    `form:"page_size"`
 }
 
 type ListResponse struct {
@@ -22,6 +24,16 @@ type ListResponse struct {
 }
 
 func (h Handler) List(ctx context.Context, req *ListRequest, op *middleware.PreHandleOptions) (*ListResponse, error) {
+	if req.MediaType != "" {
+		list, total, err := service.NewTag(db.GetStore()).ListByMedia(
+			ctx, req.MediaType, req.Ns, req.Key, req.Page, req.PageSize,
+		)
+		if err != nil {
+			return nil, err
+		}
+		return &ListResponse{List: list, Total: total}, nil
+	}
+
 	list, err := db.GetStore().Tag().List(
 		ctx,
 		&model.Tag{NS: req.Ns, Key: req.Key},

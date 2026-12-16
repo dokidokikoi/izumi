@@ -34,7 +34,7 @@ const (
 
 type Tag struct {
 	ID        uint      `gorm:"primaryKey" json:"id"`
-	NS        string    `grom:"type:varchar(16);uniqueIndex:uk_tag" json:"ns"`
+	NS        string    `gorm:"type:varchar(16);uniqueIndex:uk_tag" json:"ns"`
 	Key       string    `gorm:"type:varchar(64);uniqueIndex:uk_tag" json:"key"`
 	Name      string    `gorm:"type:varchar(255);" json:"name"`
 	Intro     string    `grom:"type:varchar(512);" json:"intro"`

@@ -22,10 +22,14 @@ func Init() {
 	if err != nil {
 		panic(err)
 	}
+	if err := service.NewComic(db).BackfillLibraries(context.Background()); err != nil {
+		zaplog.L().Error("backfill comic libraries error", zap.Error(err))
+	}
 	service.StartLibraryCache()
 
 	systemtask.StartDownload()
 	systemtask.StartLoad()
+	systemtask.StartComicLoad()
 	//systemtask.StartAutoScrap()
 	//systemtask.StartAutoDetectScrap()
 }

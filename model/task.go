@@ -18,10 +18,20 @@ const (
 	TaskTypeDetail
 )
 
+// MediaType 用于隔离不同媒体类型的刮削任务（dlsite 同时是游戏/ASMR/漫画数据源）。
+type MediaType string
+
+const (
+	MediaTypeGame  MediaType = "game"
+	MediaTypeComic MediaType = "comic"
+	MediaTypeAsmr  MediaType = "asmr"
+)
+
 type Task struct {
 	ID          uint      `gorm:"primaryKey;" json:"id"`
 	RequestID   string    `gorm:"type:varchar(64);index:idx_request_id" json:"request_id"`
 	ScraperName string    `gorm:"type:varchar(32)" json:"scraper_name"`
+	MediaType   MediaType `gorm:"type:varchar(16);index:idx_task_media_type;default:''" json:"media_type"`
 	Type        int8      `gorm:"type:int8"`
 	Param       string    `json:"param"`
 	Result      string    `json:"result"`

@@ -1,7 +1,7 @@
 postgresql:
-  host: izumi_postgres
+  host: localhost
   port: 5432
-  username: izumi
+  username: postgres
   database: izumi
   password: password
 #sqlite:
@@ -29,6 +29,18 @@ scraper:
         max_concurrency: 6
       twodfan:
         max_concurrency: 6
+      nhentai:
+        qps: 1
+        burst: 2
+        max_concurrency: 2
+      ehentai:
+        qps: 1
+        burst: 2
+        max_concurrency: 2
+      hitomi:
+        qps: 1
+        burst: 2
+        max_concurrency: 2
     # host 级限速（精确匹配）；未列出的 host 使用站点级 qps/burst
     hosts:
       - host: api.vndb.org
@@ -58,8 +70,32 @@ scraper:
       - host: img.achost.top
         qps: 8
         burst: 16
+      - host: nhentai.net
+        qps: 1
+        burst: 2
+      - host: t.nhentai.net
+        qps: 4
+        burst: 8
+      - host: e-hentai.org
+        qps: 1
+        burst: 2
+      - host: api.e-hentai.org
+        qps: 1
+        burst: 2
+      - host: ehgt.org
+        qps: 4
+        burst: 8
+      - host: heliotrope.saebasol.org
+        qps: 1
+        burst: 2
   image:
     save_concurrency: 8
+comic:
+  cover:
+    max_width: 800
+    jpeg_quality: 85
+  scan:
+    concurrency: 2
 log:
   - filename: ./log/info.log
     level_range: "[info,error)"

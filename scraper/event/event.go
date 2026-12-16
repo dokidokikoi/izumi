@@ -7,8 +7,11 @@ import (
 	"izumi/scraper/asmrone"
 	"izumi/scraper/bangumi"
 	"izumi/scraper/dlsite"
+	"izumi/scraper/ehentai"
 	"izumi/scraper/getchu"
 	"izumi/scraper/ggbases"
+	"izumi/scraper/hitomi"
+	"izumi/scraper/nhentai"
 	"izumi/scraper/twodfan"
 	"izumi/scraper/vndb"
 )
@@ -33,6 +36,21 @@ var AsmrScraperConstructors = map[string]func(header map[string]string, proxy st
 	},
 }
 
+var ComicScraperConstructors = map[string]func(header map[string]string, proxy string) scraper.IComicScraper{
+	dlsite.Name: func(header map[string]string, proxy string) scraper.IComicScraper {
+		return dlsite.NewDlSite(header, proxy)
+	},
+	ehentai.Name: func(header map[string]string, proxy string) scraper.IComicScraper {
+		return ehentai.NewEHentai(header, proxy)
+	},
+	hitomi.Name: func(header map[string]string, proxy string) scraper.IComicScraper {
+		return hitomi.NewHitomi(header, proxy)
+	},
+	nhentai.Name: func(header map[string]string, proxy string) scraper.IComicScraper {
+		return nhentai.NewNHentai(header, proxy)
+	},
+}
+
 var GameScraperMap = map[string]scraper.IGameScraper{
 	// bangumi.BangumiScraper.GetName(): bangumi.BangumiScraper,
 	// dlsite.DlSiteScraper.GetName():   dlsite.DlSiteScraper,
@@ -42,6 +60,7 @@ var GameScraperMap = map[string]scraper.IGameScraper{
 }
 
 var AsmrScraperMap = map[string]scraper.IAsmrScraper{}
+var ComicScraperMap = map[string]scraper.IComicScraper{}
 
 func RegisterScraper(scraper scraper.IGameScraper) {
 	GameScraperMap[scraper.GetName()] = scraper
@@ -49,6 +68,10 @@ func RegisterScraper(scraper scraper.IGameScraper) {
 
 func RegisterAsmrScraper(scraper scraper.IAsmrScraper) {
 	AsmrScraperMap[scraper.GetName()] = scraper
+}
+
+func RegisterComicScraper(scraper scraper.IComicScraper) {
+	ComicScraperMap[scraper.GetName()] = scraper
 }
 
 var ScraperPolicyMap = model.ScraperPolicy{
@@ -66,6 +89,27 @@ var ScraperPolicyMap = model.ScraperPolicy{
 			"User-Agent":         config.DefaultUserAgent,
 			"Accept-Language":    config.ZhLanguage,
 			"Cookie":             dlsite.DefaultHeader_Cookie,
+		},
+	},
+	nhentai.Name: model.ScraperSubPolicy{
+		Header: map[string]string{
+			"User-Agent":      config.DefaultUserAgent,
+			"Accept":          "application/json",
+			"Accept-Language": "en-US,en;q=0.9",
+		},
+	},
+	ehentai.Name: model.ScraperSubPolicy{
+		Header: map[string]string{
+			"User-Agent":      config.DefaultUserAgent,
+			"Accept":          "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+			"Accept-Language": "ja,en;q=0.8",
+			"Referer":         "https://e-hentai.org/",
+		},
+	},
+	hitomi.Name: model.ScraperSubPolicy{
+		Header: map[string]string{
+			"User-Agent": config.DefaultUserAgent,
+			"Accept":     "application/json",
 		},
 	},
 	getchu.Name: model.ScraperSubPolicy{

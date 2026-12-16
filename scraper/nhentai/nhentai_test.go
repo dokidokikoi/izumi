@@ -1,30 +1,35 @@
-package main
+package nhentai
 
 import (
 	"os"
 	"testing"
 )
 
-func init() {
-	os.Setenv("https_proxy", "http://127.0.0.1:7890")
+func requireLive(t *testing.T) {
+	t.Helper()
+	if os.Getenv("IZUMI_TEST_LIVE") != "1" {
+		t.Skip("set IZUMI_TEST_LIVE=1 to run live nhentai tests")
+	}
 }
 
-func Test_NHentaiSearch(t *testing.T) {
-	client := NewNHentai()
-
-	items, err := client.search("ぺどりあ! プリンセスフランドール", "date", 1)
+func TestNHentaiSearch(t *testing.T) {
+	requireLive(t)
+	client := NewNHentai(nil, "")
+	items, err := client.SearchComic("fate", 1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Log(items)
+	t.Logf("items: %d", len(items))
 }
 
-func Test_NHentaiGetDetail(t *testing.T) {
-	client := NewNHentai()
-
-	items, err := client.getDetail(58645)
+func TestNHentaiGetComicItem(t *testing.T) {
+	requireLive(t)
+	client := NewNHentai(nil, "")
+	item, err := client.GetComicItem("https://nhentai.net/g/58645/")
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Log(items)
+	if item.Name == "" || len(item.RelIDs) == 0 {
+		t.Fatalf("unexpected item: %+v", item.ComicVo)
+	}
 }

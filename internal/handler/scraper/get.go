@@ -18,6 +18,14 @@ func (h Handler) Get(ctx context.Context, input *handler.ScraperGetReq, op *midd
 	if err != nil {
 		return nil, err
 	}
+	// 漫画任务与游戏任务共用 tasks 表，游戏接口不能返回漫画结果。
+	filtered := list[:0]
+	for _, l := range list {
+		if l.MediaType != model.MediaTypeComic {
+			filtered = append(filtered, l)
+		}
+	}
+	list = filtered
 
 	if len(list) > 0 {
 		if list[0].Type == model.TaskTypeDetail {

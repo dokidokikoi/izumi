@@ -2,6 +2,7 @@ package series
 
 import (
 	"context"
+
 	"izumi/db"
 	"izumi/internal/handler"
 	"izumi/model"
@@ -49,7 +50,7 @@ func (h Handler) List(ctx context.Context, req *ListRequest, op *middleware.PreH
 		return nil, err
 	}
 
-	var vos []*handler.SeriesVo
+	vos := []*handler.SeriesVo{}
 	for _, series := range list {
 		vos = append(vos, &handler.SeriesVo{
 			ID:        series.ID,

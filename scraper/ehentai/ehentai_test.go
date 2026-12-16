@@ -1,23 +1,35 @@
-package main
+package ehentai
 
-import "testing"
+import (
+	"os"
+	"testing"
+)
 
-func Test_EHentaiSearch(t *testing.T) {
-	client := NewEHentai()
-
-	items, err := client.search("ふたり、ひと夏のあやまち -呂500-")
-	if err != nil {
-		t.Fatal(err)
+func requireLive(t *testing.T) {
+	t.Helper()
+	if os.Getenv("IZUMI_TEST_LIVE") != "1" {
+		t.Skip("set IZUMI_TEST_LIVE=1 to run live e-hentai tests")
 	}
-	t.Log(items)
 }
 
-func Test_EHentaiGetDetail(t *testing.T) {
-	client := NewEHentai()
-
-	item, err := client.getDetail("1124192", "d53e3a31be")
+func TestEHentaiSearch(t *testing.T) {
+	requireLive(t)
+	client := NewEHentai(nil, "")
+	items, err := client.SearchComic("fate", 1)
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Log(item)
+	t.Logf("items: %d", len(items))
+}
+
+func TestEHentaiGetComicItem(t *testing.T) {
+	requireLive(t)
+	client := NewEHentai(nil, "")
+	item, err := client.GetComicItem("https://e-hentai.org/g/1124192/d53e3a31be/")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if item.Name == "" || len(item.RelIDs) == 0 {
+		t.Fatalf("unexpected item: %+v", item.ComicVo)
+	}
 }

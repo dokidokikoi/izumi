@@ -116,11 +116,11 @@ func TestGetItemlinks(t *testing.T) {
 }
 
 func TestGetItem(t *testing.T) {
-	item, err := dlSiteScraper.GetGameItem("https://www.dlsite.com/pro/work/=/product_id/VJ01001190.html")
+	item, err := dlSiteScraper.GetGameItem("https://www.dlsite.com/maniax/work/=/product_id/RJ01464557.html")
 	if err != nil {
 		panic(err)
 	}
-	fmt.Printf("%+v", item.Tags)
+	fmt.Printf("%+v", item.Brands)
 }
 
 func TestReq(t *testing.T) {

@@ -92,10 +92,16 @@ func (ds *DlSite) SetProxy(proxy string) {
 	ds.http.SetProxy(proxy)
 }
 
+func BuildDlSiteSearchURL(keyword string, page int) string {
+	parts := make([]string, len(DlSiteSearchUrl))
+	copy(parts, DlSiteSearchUrl)
+	parts[1] = strings.ReplaceAll(strings.TrimSpace(keyword), " ", "+")
+	parts[3] = strconv.Itoa(page)
+	return strings.Join(parts, "")
+}
+
 func (ds *DlSite) SearchGame(keyword string, page int) ([]*scraper.SearchItem, error) {
-	DlSiteSearchUrl[1] = strings.ReplaceAll(strings.TrimSpace(keyword), " ", "+")
-	DlSiteSearchUrl[3] = strconv.Itoa(page)
-	uri := strings.Join(DlSiteSearchUrl, "")
+	uri := BuildDlSiteSearchURL(keyword, page)
 	u, err := url.Parse(uri)
 	if err != nil {
 		return nil, err
@@ -196,33 +202,37 @@ func (ds *DlSite) GetGameItem(uri string) (*scraper.GameItem, error) {
 	group := errgroup.Group{}
 	item.Name = root.Find("#work_name").Text()
 	group.Go(func() error {
-		item.Cover, item.Images, err = ds.GetItemCover(root)
-		if err != nil {
-			ds.logger.Error("获取封面失败", zap.String("scraper", ds.name), zap.String("uri", uri), zap.Error(err))
+		cover, imgs, coverErr := ds.GetItemCover(root)
+		item.Cover, item.Images = cover, imgs
+		if coverErr != nil {
+			ds.logger.Error("获取封面失败", zap.String("scraper", ds.name), zap.String("uri", uri), zap.Error(coverErr))
 		}
 		return nil
 	})
 	group.Go(func() error {
-		item.Brands, err = ds.GetItemBrands(root)
-		if err != nil {
-			ds.logger.Error("获取开发商失败", zap.String("scraper", ds.name), zap.String("uri", uri), zap.Error(err))
+		brands, brandsErr := ds.GetItemBrands(root)
+		item.Brands = brands
+		if brandsErr != nil {
+			ds.logger.Error("获取开发商失败", zap.String("scraper", ds.name), zap.String("uri", uri), zap.Error(brandsErr))
 		}
-		item.Characters, item.Staff, err = ds.GetItemCharacter(root)
-		if err != nil {
-			ds.logger.Error("获取角色失败", zap.String("scraper", ds.name), zap.String("uri", uri), zap.Error(err))
+		characters, staff, charErr := ds.GetItemCharacter(root)
+		item.Characters, item.Staff = characters, staff
+		if charErr != nil {
+			ds.logger.Error("获取角色失败", zap.String("scraper", ds.name), zap.String("uri", uri), zap.Error(charErr))
 		}
 		return nil
 	})
 
 	var images []string
 	group.Go(func() error {
-		item.Story, images, err = ds.GetItemStory(root)
-		if err != nil {
-			ds.logger.Error("获取故事失败", zap.String("scraper", ds.name), zap.String("uri", uri), zap.Error(err))
+		story, imgs, storyErr := ds.GetItemStory(root)
+		item.Story, images = story, imgs
+		if storyErr != nil {
+			ds.logger.Error("获取故事失败", zap.String("scraper", ds.name), zap.String("uri", uri), zap.Error(storyErr))
 		}
-		links, err := ds.GetItemlink(root, id)
-		if err != nil {
-			ds.logger.Error("获取链接失败", zap.String("scraper", ds.name), zap.String("uri", uri), zap.Error(err))
+		links, linkErr := ds.GetItemlink(root, id)
+		if linkErr != nil {
+			ds.logger.Error("获取链接失败", zap.String("scraper", ds.name), zap.String("uri", uri), zap.Error(linkErr))
 		}
 		item.Links = append(item.Links, links...)
 		return nil
@@ -236,7 +246,8 @@ func (ds *DlSite) GetGameItem(uri string) (*scraper.GameItem, error) {
 	}
 	for _, image := range images {
 		if !cImageSet.Has(image) {
-			item.Images = append(item.Images, images...)
+			cImageSet.Add(image)
+			item.Images = append(item.Images, image)
 		}
 	}
 
@@ -337,7 +348,7 @@ func (ds *DlSite) GetItemBrands(node *goquery.Document) ([]*model.Brand, error) 
 	brands := []*model.Brand{}
 	node.Find("div.c-productInfoPc dl").First().Each(func(i int, s *goquery.Selection) {
 		title := s.Find("dt").Text()
-		if strings.Contains(title, "品牌名") {
+		if strings.Contains(title, "品牌名") || strings.Contains(title, "社团名") {
 			brands = append(brands, &model.Brand{
 				Name: tools.TrimBlankChar(s.Find("dd a.c-productInfo__makerName").Text()),
 			})
