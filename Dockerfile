@@ -21,7 +21,7 @@ RUN CGO_ENABLED=1 go build -ldflags="-linkmode external -extldflags '-static'" -
 FROM nginx:alpine
 
 RUN sed -i 's#https\?://dl-cdn.alpinelinux.org/alpine#https://mirrors.tuna.tsinghua.edu.cn/alpine#g' /etc/apk/repositories && \
-    apk update && apk add --no-cache supervisor libc6-compat
+    apk update && apk add --no-cache supervisor libc6-compat poppler-utils
 
 # 拷贝前端静态资源
 COPY --from=frontend-builder /app/frontend/dist /usr/share/nginx/html
