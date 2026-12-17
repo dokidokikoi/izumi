@@ -327,6 +327,9 @@ func applyComicOPF(c *model.Comic, pkg *opf.Package) []*model.Tag {
 	}
 	c.RelIDs = relIDs
 	c.Links = comicLinksFromRelIDs(relIDs)
+	if len(c.RelIDs) > 0 {
+		c.Scraped = true
+	}
 
 	// 标题：本地名称保持压缩包文件名，其余标题写入别名。
 	titleSeen := map[string]struct{}{}
@@ -420,7 +423,6 @@ func applyComicOPF(c *model.Comic, pkg *opf.Package) []*model.Tag {
 		ts = scrapedAt
 	}
 	c.ScrapedAt = &ts
-	c.Scraped = true
 
 	// 标签：subjects + creators
 	tags := make([]*model.Tag, 0, len(md.Subjects)+len(md.Creators))
