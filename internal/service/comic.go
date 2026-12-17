@@ -212,10 +212,6 @@ func (s *comicSrv) Libraries(ctx context.Context) ([]handler.ComicLibraryVo, err
 	if err != nil {
 		return nil, err
 	}
-	comics, err := s.store.Comic().List(ctx, &model.Comic{}, meta.NewListOption(nil, meta.WithOrderBy("id desc")))
-	if err != nil {
-		return nil, err
-	}
 
 	byPath := make(map[string]*handler.ComicLibraryVo, len(roots))
 	order := make([]string, 0, len(roots))
@@ -239,19 +235,22 @@ func (s *comicSrv) Libraries(ctx context.Context) ([]handler.ComicLibraryVo, err
 	for _, root := range roots {
 		addLibrary(root)
 	}
-	for _, c := range comics {
-		libPath := strings.TrimSpace(c.LibraryPath)
-		if libPath == "" {
-			libPath = resolveLibraryPath(c.Path, roots, "")
+	for _, path := range order {
+		comics, err := s.store.Comic().List(ctx, &model.Comic{LibraryPath: path}, meta.NewListOption(nil, meta.WithOrderBy("id desc"), meta.WithPageSize(4)))
+		if err != nil {
+			return nil, err
 		}
-		if libPath == "" {
-			continue
+		lib := byPath[path]
+		for _, c := range comics {
+			if c.Cover != "" && len(lib.CoverIDs) < 4 {
+				lib.CoverIDs = append(lib.CoverIDs, c.ID)
+			}
 		}
-		lib := addLibrary(libPath)
-		lib.ComicCount++
-		if c.Cover != "" && len(lib.CoverIDs) < 4 {
-			lib.CoverIDs = append(lib.CoverIDs, c.ID)
+		count, err := s.store.Comic().Count(ctx, &model.Comic{LibraryPath: path}, &meta.GetOption{})
+		if err != nil {
+			return nil, err
 		}
+		lib.ComicCount = count
 	}
 
 	// 非配置来源的分类（例如单独导入）排在配置分类之后，按名称排序。
