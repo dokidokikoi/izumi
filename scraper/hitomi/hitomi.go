@@ -320,7 +320,7 @@ func (h *Hitomi) getInfo(id string) (*scraper.ComicItem, error) {
 		}},
 	}
 	vo.Type = strings.ToLower(strings.TrimSpace(info.Type))
-	vo.Language = scraper.LanguageCode(info.Language)
+	//vo.Language = scraper.LanguageCode(info.Language)
 	if d := parseDate(&info.Date, "2006-01-02T15:04:05"); !d.IsZero() {
 		vo.IssueDate = d
 	}

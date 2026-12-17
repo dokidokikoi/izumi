@@ -206,7 +206,7 @@ func (e *EHentai) GetComicItem(uri string) (*scraper.ComicItem, error) {
 	}
 	coverURL := absURL(d.Thumb)
 	vo := handler.ComicVo{
-		RelIDs:    []string{Name + ":" + gid},
+		RelIDs:    []string{Name + ":" + gid + "_" + token},
 		Name:      strings.TrimSpace(d.Title),
 		Alias:     uniqueNonEmpty(d.TitleJpn),
 		Type:      strings.ToLower(strings.TrimSpace(d.Category)),
@@ -231,9 +231,9 @@ func (e *EHentai) GetComicItem(uri string) (*scraper.ComicItem, error) {
 		ns = strings.ToLower(strings.TrimSpace(ns))
 		value = strings.TrimSpace(value)
 		if ns == model.NS_LANUGAGE {
-			if vo.Language == "" {
-				vo.Language = scraper.LanguageCode(value)
-			}
+			//			if vo.Language == "" {
+			//				vo.Language = scraper.LanguageCode(value)
+			//			}
 			continue
 		}
 		if ns == model.NS_PARODY && vo.Series == "" {

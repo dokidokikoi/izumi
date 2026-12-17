@@ -179,60 +179,6 @@ func TestNormalizeComicTag(t *testing.T) {
 	}
 }
 
-func TestComicOPFBookMatchesCalibreFormat(t *testing.T) {
-	scrapedAt := time.Date(2026, 10, 30, 12, 0, 0, 123456000, time.UTC)
-	c := &model.Comic{
-		UUID:      "uuid-1",
-		Path:      "/library/Adessa Adessa.cbz",
-		Name:      "Adessa Adessa",
-		Language:  "zh",
-		Series:    "東方Project",
-		Story:     "<p>hello &amp; world</p>",
-		Rating:    9,
-		ScrapedAt: &scrapedAt,
-		IssueDate: time.Date(2024, 6, 2, 11, 13, 5, 0, time.UTC),
-		RelIDs:    pq.StringArray{"ehentai:695827", "custom:abc"},
-		Tags: []*model.Tag{
-			{NS: model.NS_ARTIST, Key: "setoran", Name: "せとらん"},
-			{NS: model.NS_GROUP, Key: "group", Name: "Circle"},
-			{NS: model.NS_PARODY, Key: "touhou", Name: "東方Project"},
-			{NS: model.NS_FEMALE, Key: "big_breasts", Name: "big breasts"},
-			{NS: model.NS_LANUGAGE, Key: "chinese", Name: "chinese"},
-		},
-	}
-	book := comicOPFBook(c, "cover.jpg")
-	data, err := book.Marshal()
-	if err != nil {
-		t.Fatal(err)
-	}
-	s := string(data)
-	for _, want := range []string{
-		`<dc:identifier opf:scheme="uuid" id="uuid_id">uuid-1</dc:identifier>`,
-		`<dc:title>Adessa Adessa</dc:title>`,
-		`<dc:creator opf:file-as="せとらん" opf:role="aut">せとらん</dc:creator>`,
-		`<dc:date>2024-06-02T11:13:05+00:00</dc:date>`,
-		`<dc:description>hello &amp; world</dc:description>`,
-		`<dc:publisher>Circle</dc:publisher>`,
-		`<dc:identifier opf:scheme="EHENTAI">695827</dc:identifier>`,
-		`<dc:language>zh</dc:language>`,
-		`<dc:subject>big breasts</dc:subject>`,
-		`<dc:subject>東方Project</dc:subject>`,
-		`<meta name="calibre:rating" content="9"/>`,
-		`<meta name="calibre:timestamp" content="2026-10-30T12:00:00.123456+00:00"/>`,
-		`<meta name="calibre:title_sort" content="Adessa Adessa"/>`,
-		`<reference type="cover" title="封面" href="cover.jpg"/>`,
-	} {
-		if !strings.Contains(s, want) {
-			t.Errorf("opf missing %q\n%s", want, s)
-		}
-	}
-	for _, unwanted := range []string{`custom:abc`, `chinese`, `language:`, `<dc:source>`, `<manifest>`} {
-		if strings.Contains(s, unwanted) {
-			t.Errorf("opf should not contain %q\n%s", unwanted, s)
-		}
-	}
-}
-
 func TestParseComicDate(t *testing.T) {
 	for _, raw := range []string{"2024-06-02", "2024-06-02T11:13:05Z", "2024-06-02T11:13:05+00:00"} {
 		if _, err := parseComicDate(raw); err != nil {

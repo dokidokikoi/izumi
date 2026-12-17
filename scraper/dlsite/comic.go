@@ -152,6 +152,19 @@ func (ds *DlSite) GetComicItem(uri string) (*scraper.ComicItem, error) {
 			if workType == "" {
 				workType = text
 			}
+			if strings.Contains(text, "单行本") {
+				vo.Tags = append(vo.Tags, &model.Tag{
+					NS:   model.NS_OTHER,
+					Key:  "tankoubon",
+					Name: "单行本",
+				})
+			} else if strings.Contains(text, "Webtoon") {
+				vo.Tags = append(vo.Tags, &model.Tag{
+					NS:   model.NS_OTHER,
+					Key:  "webtoon",
+					Name: "条漫",
+				})
+			}
 		case containsAny(label, "支持的语言", "対応言語", "语言", "言語"):
 			languages = append(languages, splitDlSiteValues(text)...)
 		case containsAny(label, "页数", "ページ数", "頁數"):

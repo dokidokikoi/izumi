@@ -254,6 +254,7 @@ func (s *comicSrv) applyScanOutcome(ctx context.Context, out scanOutcome, result
 	hash := comicPathHash(path)
 
 	c := out.existing
+	loadedOPF := false
 	if out.skip {
 		if c == nil {
 			result.Failed++
@@ -296,7 +297,27 @@ func (s *comicSrv) applyScanOutcome(ctx context.Context, out scanOutcome, result
 				Cover:       coverName,
 				Scraped:     false,
 			}
-			if err := s.store.Comic().Create(ctx, c, &meta.CreateOption{Omit: []string{clause.Associations}}); err != nil {
+			// 仅对数据库中尚不存在的漫画加载 OPF；已有记录不覆盖。
+			var tags []*model.Tag
+			if pkg, err := readComicOPFForArchive(path); err != nil {
+				if !errors.Is(err, os.ErrNotExist) {
+					zaplog.L().With(zap.String("path", path), zap.Error(err)).Error("read comic opf")
+				}
+			} else {
+				tags = applyComicOPF(c, pkg)
+				loadedOPF = true
+				// OPF 中的 UUID 已被其它记录占用时退回新生成的 UUID，避免唯一索引冲突。
+				if _, err := s.store.Comic().Get(ctx, &model.Comic{UUID: c.UUID}, nil); err == nil {
+					c.UUID = uuid.NewString()
+				}
+			}
+			resolved, err := s.resolveComicTags(ctx, tags)
+			if err != nil {
+				result.Failed++
+				addScanError(result, path, err)
+				return
+			}
+			if err := s.createComicWithTags(ctx, c, resolved); err != nil {
 				result.Failed++
 				addScanError(result, path, err)
 				return
@@ -345,12 +366,64 @@ func (s *comicSrv) applyScanOutcome(ctx context.Context, out scanOutcome, result
 		if err := s.writeComicOPF(c); err != nil {
 			addScanError(result, path, err)
 		}
-	} else if !out.skip || !comicOPFExists(c) {
+	} else if !loadedOPF && (!out.skip || !comicOPFExists(c)) {
 		// 已刮削漫画：若本地文件信息变化或 OPF 丢失，从 DB 重建完整 OPF。
 		if err := s.WriteOPF(ctx, c.ID); err != nil {
 			addScanError(result, path, err)
 		}
 	}
+}
+
+// resolveComicTags 解析标签到数据库（必要时创建），并按 NS+Key / ID 去重。
+func (s *comicSrv) resolveComicTags(ctx context.Context, tags []*model.Tag) ([]*model.Tag, error) {
+	if len(tags) == 0 {
+		return nil, nil
+	}
+	tagSvc := NewTag(s.store)
+	resolved := make([]*model.Tag, 0, len(tags))
+	seenKeys := make(map[string]struct{}, len(tags))
+	seenIDs := make(map[uint]struct{}, len(tags))
+	for _, t := range tags {
+		if t == nil {
+			continue
+		}
+		key := t.NS + ":" + t.Key
+		if _, ok := seenKeys[key]; ok {
+			continue
+		}
+		seenKeys[key] = struct{}{}
+		if err := tagSvc.CreateL(ctx, t); err != nil {
+			return nil, err
+		}
+		if t.ID != 0 {
+			if _, ok := seenIDs[t.ID]; ok {
+				continue
+			}
+			seenIDs[t.ID] = struct{}{}
+		}
+		resolved = append(resolved, t)
+	}
+	return resolved, nil
+}
+
+// createComicWithTags 在同一事务中创建漫画记录与标签关联。
+func (s *comicSrv) createComicWithTags(ctx context.Context, c *model.Comic, tags []*model.Tag) error {
+	tx := s.store.Transaction().Begin()
+	if err := tx.Comic().Create(ctx, c, &meta.CreateOption{Omit: []string{clause.Associations}}); err != nil {
+		_ = tx.Transaction().Rollback()
+		return err
+	}
+	if len(tags) > 0 {
+		joins := make([]*model.ComicTag, 0, len(tags))
+		for _, t := range tags {
+			joins = append(joins, &model.ComicTag{ComicID: c.ID, TagID: t.ID})
+		}
+		if err := tx.ComicTag().Creates(ctx, joins, nil); err != nil {
+			_ = tx.Transaction().Rollback()
+			return err
+		}
+	}
+	return tx.Transaction().Commit()
 }
 
 func addScanError(result *ComicScanResult, path string, err error) {
