@@ -165,9 +165,9 @@ func (h *NHentai) SearchComic(keyword string, page int) ([]*scraper.SearchItem, 
 		if r.Blacklisted {
 			continue
 		}
-		name := strings.TrimSpace(r.EnglishTitle)
+		name := strings.TrimSpace(r.JapaneseTitle)
 		if name == "" {
-			name = strings.TrimSpace(r.JapaneseTitle)
+			name = strings.TrimSpace(r.EnglishTitle)
 		}
 		items = append(items, &scraper.SearchItem{
 			Name:        name,
