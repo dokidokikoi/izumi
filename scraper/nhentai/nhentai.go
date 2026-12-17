@@ -201,7 +201,7 @@ func (h *NHentai) GetComicItem(uri string) (*scraper.ComicItem, error) {
 	coverURL := nhentaiImageURL(detail.Cover.Path)
 	vo := handler.ComicVo{
 		RelIDs:    []string{fmt.Sprintf("%s:%d", Name, detail.ID)},
-		Name:      firstNonEmpty(detail.Title.English, detail.Title.Japanese, detail.Title.Pretty),
+		Name:      firstNonEmpty(detail.Title.Japanese, detail.Title.English, detail.Title.Pretty),
 		Alias:     uniqueStrings(detail.Title.Japanese, detail.Title.Pretty, detail.Title.English),
 		PageCount: detail.NumPages,
 		Favorites: detail.NumFavorites,
