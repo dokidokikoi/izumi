@@ -9,6 +9,7 @@ import (
 	"izumi/model"
 
 	zaplog "github.com/dokidokikoi/go-common/log/zap"
+	meta "github.com/dokidokikoi/go-common/meta/option"
 	"github.com/pkg/errors"
 	"go.uber.org/zap"
 	"gorm.io/gorm"
@@ -34,23 +35,30 @@ func (t *tag) CreateL(ctx context.Context, tag *model.Tag) error {
 	if tag.Key == "" {
 		tag.Key = tag.Name
 	}
-	oriTag, err := t.store.Tag().Get(ctx, &model.Tag{NS: tag.NS, Name: tag.Name}, nil)
+	oriTags, err := t.store.Tag().ListComplex(ctx, &model.Tag{NS: tag.NS}, &meta.WhereNode{
+		Conditions: []*meta.Condition{
+			{
+				Field:    "name",
+				Operator: meta.EQUAL,
+				Value:    tag.Name,
+			},
+			{
+				Field:    "key",
+				Operator: meta.EQUAL,
+				Value:    tag.Key,
+			},
+		},
+	}, nil)
 	if err != nil {
-		if !errors.Is(err, gorm.ErrRecordNotFound) {
-			return fmt.Errorf("get original tag error: %w", err)
-		}
+		return fmt.Errorf("get original tag error: %w", err)
+	}
+	var oriTag *model.Tag
+	if len(oriTags) != 0 {
+		oriTag = oriTags[0]
 	}
 	// 如果不需要手动对齐直接创建；同名未命中时再按 (NS, Key) 查重，避免创建已存在的标签。
 	if tag.NS != model.NS_RECLASS {
 		if oriTag == nil {
-			byKey, keyErr := t.store.Tag().Get(ctx, &model.Tag{NS: tag.NS, Key: tag.Key}, nil)
-			if keyErr == nil && byKey != nil {
-				*tag = *byKey
-				return nil
-			}
-			if keyErr != nil && !errors.Is(keyErr, gorm.ErrRecordNotFound) {
-				return fmt.Errorf("get tag by key error: %w", keyErr)
-			}
 			err = t.store.Tag().Create(ctx, tag, nil)
 			if err != nil {
 				return fmt.Errorf("create tag error: %w", err)
