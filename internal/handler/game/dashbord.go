@@ -7,6 +7,7 @@ import (
 
 	meta "github.com/dokidokikoi/go-common/meta/option"
 	"github.com/dokidokikoi/go-common/middleware"
+	"gorm.io/gorm"
 )
 
 type PanelResp struct {
@@ -14,14 +15,32 @@ type PanelResp struct {
 	LocalGames int64 `json:"local_games"`
 	Tags       int64 `json:"tags"`
 	UsedTags   int64 `json:"used_tags"`
+
+	Comics         int64 `json:"comics"`
+	ScrapedComics  int64 `json:"scraped_comics"`
+	ComicLibraries int64 `json:"comic_libraries"`
+	ComicTags      int64 `json:"comic_tags"`
+
+	Asmr           int64 `json:"asmr"`
+	AsmrWorks      int64 `json:"asmr_works"`
+	AsmrLocalWorks int64 `json:"asmr_local_works"`
+	AsmrTags       int64 `json:"asmr_tags"`
+}
+
+func countDistinct(ctx context.Context, query *gorm.DB, column string) (int64, error) {
+	var count int64
+	err := query.WithContext(ctx).Select("COUNT(DISTINCT " + column + ")").Scan(&count).Error
+	return count, err
 }
 
 func (h *Handler) Panel(ctx context.Context, req *struct{}, op *middleware.PreHandleOptions) (*PanelResp, error) {
-	games, err := db.GetStore().Game().Count(ctx, &model.Game{}, nil)
+	store := db.GetStore()
+
+	games, err := store.Game().Count(ctx, &model.Game{}, nil)
 	if err != nil {
 		return nil, err
 	}
-	p, err := db.GetStore().Policy().Get(context.Background(), &model.Policy{Key: model.SystemPolicy{}.Key()}, nil)
+	p, err := store.Policy().Get(context.Background(), &model.Policy{Key: model.SystemPolicy{}.Key()}, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -37,11 +56,11 @@ func (h *Handler) Panel(ctx context.Context, req *struct{}, op *middleware.PreHa
 		}
 		localGames += int64(len(infos))
 	}
-	tags, err := db.GetStore().Tag().Count(ctx, &model.Tag{}, nil)
+	tags, err := store.Tag().Count(ctx, &model.Tag{}, nil)
 	if err != nil {
 		return nil, err
 	}
-	usedTags, err := db.GetStore().GameTag().Count(ctx, &model.GameTag{}, &meta.GetOption{
+	usedTags, err := store.GameTag().Count(ctx, &model.GameTag{}, &meta.GetOption{
 		Group: meta.Group{
 			Fields: []string{"tag_id"},
 		},
@@ -50,10 +69,65 @@ func (h *Handler) Panel(ctx context.Context, req *struct{}, op *middleware.PreHa
 		return nil, err
 	}
 
+	comics, err := store.Comic().Count(ctx, &model.Comic{}, nil)
+	if err != nil {
+		return nil, err
+	}
+	scrapedComics, err := store.Comic().Count(ctx, &model.Comic{Scraped: true}, nil)
+	if err != nil {
+		return nil, err
+	}
+	comicLibraries, err := countDistinct(ctx,
+		store.Comic().ListComplexDB(ctx, &model.Comic{}, &meta.WhereNode{
+			Conditions: []*meta.Condition{{Field: "library_path", Operator: meta.NOTEQUAL, Value: ""}},
+		}, nil),
+		"library_path",
+	)
+	if err != nil {
+		return nil, err
+	}
+	comicTags, err := countDistinct(ctx,
+		store.ComicTag().ListComplexDB(ctx, &model.ComicTag{}, nil, nil),
+		"tag_id",
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	asmr, err := store.Asmr().Count(ctx, &model.ASMR{}, nil)
+	if err != nil {
+		return nil, err
+	}
+	asmrWorks, err := store.AsmrWork().Count(ctx, &model.ASMRWork{}, nil)
+	if err != nil {
+		return nil, err
+	}
+	asmrLocalWorks, err := store.AsmrWork().CountComplex(ctx, &model.ASMRWork{}, &meta.WhereNode{
+		Conditions: []*meta.Condition{{Field: "path", Operator: meta.NOTEQUAL, Value: ""}},
+	}, &meta.GetOption{})
+	if err != nil {
+		return nil, err
+	}
+	asmrTags, err := countDistinct(ctx,
+		store.AsmrTag().ListComplexDB(ctx, &model.ASMRTag{}, nil, nil),
+		"tag_id",
+	)
+	if err != nil {
+		return nil, err
+	}
+
 	return &PanelResp{
-		Games:      games,
-		LocalGames: localGames,
-		Tags:       tags,
-		UsedTags:   usedTags,
+		Games:          games,
+		LocalGames:     localGames,
+		Tags:           tags,
+		UsedTags:       usedTags,
+		Comics:         comics,
+		ScrapedComics:  scrapedComics,
+		ComicLibraries: comicLibraries,
+		ComicTags:      comicTags,
+		Asmr:           asmr,
+		AsmrWorks:      asmrWorks,
+		AsmrLocalWorks: asmrLocalWorks,
+		AsmrTags:       asmrTags,
 	}, nil
 }

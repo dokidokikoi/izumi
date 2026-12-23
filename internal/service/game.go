@@ -670,7 +670,13 @@ func (gsrv *game) Search(ctx context.Context, param handler.GameListReq, opt *me
 	head := &meta.WhereNode{}
 	node := head
 	if opt == nil {
-		opt = meta.NewListOption(nil, meta.WithPage(param.Page), meta.WithPageSize(param.PageSize))
+		opt = meta.NewListOption(nil, meta.WithPage(param.Page), meta.WithPageSize(param.PageSize), meta.WithOrderBy(param.OrderBy))
+	}
+	if isRandomOrder(param.OrderBy) || isRandomOrder(opt.Order) {
+		// random() 同时适用于 PostgreSQL 与 SQLite。
+		opt.Order = "random()"
+	} else if opt.Order == "" && param.OrderBy != "" {
+		opt.Order = param.OrderBy
 	}
 	opt.GetOption.Preload = append(opt.GetOption.Preload, []string{"Tags", "Category", "Series", "Brands"}...)
 	for _, f := range gwfs {

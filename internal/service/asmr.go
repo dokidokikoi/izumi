@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math/rand"
 	"os"
 	"path/filepath"
 	"slices"
@@ -45,15 +46,70 @@ func (asrv *asmr) Search(ctx context.Context, param handler.AsmrListReq, opt *me
 	head := &meta.WhereNode{}
 	node := head
 	if opt == nil {
-		opt = meta.NewListOption(nil)
+		opt = meta.NewListOption(nil,
+			meta.WithPage(param.Page),
+			meta.WithPageSize(param.PageSize),
+			meta.WithOrderBy(param.OrderBy),
+		)
+	}
+	randomOrder := isRandomOrder(param.OrderBy) || isRandomOrder(opt.Order)
+	if !randomOrder && opt.Order == "" && param.OrderBy != "" {
+		opt.Order = param.OrderBy
 	}
 	opt.Select = []string{"distinct(asmr.id) id"}
 	for _, f := range cwfs {
 		node, opt = f(ctx, param, node, opt)
 	}
-	as, err := asrv.store.Asmr().ListComplex(ctx, &model.ASMR{}, node, opt)
-	if err != nil {
-		return 0, nil, err
+
+	var (
+		as    []*model.ASMR
+		total int64
+		err   error
+	)
+	if randomOrder {
+		// PostgreSQL 不允许 SELECT DISTINCT 查询按不在选择列中的 random() 排序，
+		// 因此先取出所有匹配的 ID，在内存中打乱后再按页截取。
+		idOpt := *opt
+		idOpt.Order = ""
+		idOpt.Page = 0
+		idOpt.PageSize = 0
+		as, err = asrv.store.Asmr().ListComplex(ctx, &model.ASMR{}, node, &idOpt)
+		if err != nil {
+			return 0, nil, err
+		}
+		total = int64(len(as))
+		rand.Shuffle(len(as), func(i, j int) {
+			as[i], as[j] = as[j], as[i]
+		})
+
+		page := param.Page
+		if page <= 0 {
+			page = opt.Page
+		}
+		if page <= 0 {
+			page = 1
+		}
+		pageSize := param.PageSize
+		if pageSize <= 0 {
+			pageSize = opt.PageSize
+		}
+		if pageSize > 0 {
+			start := (page - 1) * pageSize
+			if start >= len(as) {
+				as = nil
+			} else {
+				end := start + pageSize
+				if end > len(as) {
+					end = len(as)
+				}
+				as = as[start:end]
+			}
+		}
+	} else {
+		as, err = asrv.store.Asmr().ListComplex(ctx, &model.ASMR{}, node, opt)
+		if err != nil {
+			return 0, nil, err
+		}
 	}
 
 	StaffM := map[uint][]*model.ASMRStaff{}
@@ -103,11 +159,13 @@ func (asrv *asmr) Search(ctx context.Context, param handler.AsmrListReq, opt *me
 	for _, a := range as {
 		vos = append(vos, tools.Ptr(handler.ASMR2Vo(a, StaffM[a.ID])))
 	}
-	total, err := asrv.store.Asmr().CountComplex(ctx, &model.ASMR{}, node, &opt.GetOption)
-	if err != nil {
-		return 0, nil, err
+	if !randomOrder {
+		total, err = asrv.store.Asmr().CountComplex(ctx, &model.ASMR{}, node, &opt.GetOption)
+		if err != nil {
+			return 0, nil, err
+		}
 	}
-	return total, vos, err
+	return total, vos, nil
 }
 
 func (asrv *asmr) Get(ctx context.Context, id uint) (*handler.ASMRVo, error) {
