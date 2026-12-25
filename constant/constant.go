@@ -9,6 +9,7 @@ const (
 	TOPIC_SCRAPER   = "scraper"
 	TOPIC_INFO_FILE = "info_file"
 	TOPIC_COMIC     = "comic"
+	TOPIC_BOOK      = "book"
 )
 
 const (
@@ -28,6 +29,9 @@ const (
 	EVENT_COMIC_LOADING  = "loading"
 	EVENT_COMIC_SCRAP    = "scrap"
 	EVENT_COMIC_SCRAPING = "scraping"
+
+	EVENT_BOOK_LOAD    = "load"
+	EVENT_BOOK_LOADING = "loading"
 )
 
 const (

@@ -2,6 +2,7 @@ package internal
 
 import (
 	"izumi/internal/handler/asmr"
+	"izumi/internal/handler/book"
 	"izumi/internal/handler/brand"
 	"izumi/internal/handler/category"
 	"izumi/internal/handler/character"
@@ -39,6 +40,7 @@ func Install(r gin.IRouter) {
 		gG.POST("/load/all", middleware.PreHandle(gH.LoadInfo))
 		gG.GET("/brief", middleware.PreHandle(gH.GetBrief))
 		gG.GET("/panel", middleware.PreHandle(gH.Panel))
+		gG.POST("/rescrape", middleware.PreHandle(gH.Rescrape))
 	}
 
 	sH := scraper.NewHandler()
@@ -173,5 +175,36 @@ func Install(r gin.IRouter) {
 		comicG.GET("/read/:id/cover", comicH.Cover)
 		comicG.GET("/read/:id/download", comicH.Download)
 		comicG.PATCH("/read/:id/progress", middleware.PreHandle(comicH.UpdateProgress))
+	}
+
+	bookH := book.NewHandler()
+	bookG := r.Group("/book")
+	{
+		bookG.POST("/search", middleware.PreHandle(bookH.Search))
+		bookG.POST("/load/all", middleware.PreHandle(bookH.LoadAll))
+		bookG.POST("/load", middleware.PreHandle(bookH.LoadOne))
+		bookG.POST("/upload", bookH.Upload)
+		bookG.GET("/libraries", middleware.PreHandle(bookH.Libraries))
+		bookG.GET("/detail/:id", middleware.PreHandle(bookH.Get))
+		bookG.PATCH("/detail/:id", middleware.PreHandle(bookH.UpdateMetadata))
+		bookG.DELETE("/detail/:id", middleware.PreHandle(bookH.Delete))
+
+		// 在线阅读
+		bookG.GET("/read/:id/file", bookH.File)
+		bookG.HEAD("/read/:id/file", bookH.File)
+		bookG.GET("/read/:id/cover", bookH.Cover)
+		bookG.GET("/read/:id/download", bookH.Download)
+		bookG.PATCH("/read/:id/progress", middleware.PreHandle(bookH.UpdateProgress))
+
+		// 阅读队列
+		bookG.GET("/queues", middleware.PreHandle(bookH.ListQueues))
+		bookG.POST("/queues", middleware.PreHandle(bookH.CreateQueue))
+		bookG.GET("/queues/:id", middleware.PreHandle(bookH.QueueDetail))
+		bookG.GET("/queues/:id/books", middleware.PreHandle(bookH.QueueDetail))
+		bookG.PATCH("/queues/:id", middleware.PreHandle(bookH.UpdateQueue))
+		bookG.DELETE("/queues/:id", middleware.PreHandle(bookH.DeleteQueue))
+		bookG.POST("/queues/:id/books", middleware.PreHandle(bookH.AddQueueBooks))
+		bookG.DELETE("/queues/:id/books/:bookId", middleware.PreHandle(bookH.RemoveQueueBook))
+		bookG.PATCH("/queues/:id/reorder", middleware.PreHandle(bookH.ReorderQueue))
 	}
 }

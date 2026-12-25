@@ -25,6 +25,11 @@ type PanelResp struct {
 	AsmrWorks      int64 `json:"asmr_works"`
 	AsmrLocalWorks int64 `json:"asmr_local_works"`
 	AsmrTags       int64 `json:"asmr_tags"`
+
+	Books        int64 `json:"books"`
+	BookQueues   int64 `json:"book_queues"`
+	BookReading  int64 `json:"book_reading"`
+	BookFinished int64 `json:"book_finished"`
 }
 
 func countDistinct(ctx context.Context, query *gorm.DB, column string) (int64, error) {
@@ -116,6 +121,32 @@ func (h *Handler) Panel(ctx context.Context, req *struct{}, op *middleware.PreHa
 		return nil, err
 	}
 
+	books, err := store.Book().Count(ctx, &model.Book{}, nil)
+	if err != nil {
+		return nil, err
+	}
+	bookQueues, err := store.BookQueue().Count(ctx, &model.BookQueue{}, nil)
+	if err != nil {
+		return nil, err
+	}
+	bookReading, err := store.Book().CountComplex(ctx, &model.Book{}, &meta.WhereNode{
+		Conditions: []*meta.Condition{
+			{Field: "progress", Operator: meta.GT, Value: 0},
+			{Field: "progress", Operator: meta.LT, Value: 99.5},
+		},
+	}, &meta.GetOption{})
+	if err != nil {
+		return nil, err
+	}
+	bookFinished, err := store.Book().CountComplex(ctx, &model.Book{}, &meta.WhereNode{
+		Conditions: []*meta.Condition{
+			{Field: "progress", Operator: meta.GTE, Value: 99.5},
+		},
+	}, &meta.GetOption{})
+	if err != nil {
+		return nil, err
+	}
+
 	return &PanelResp{
 		Games:          games,
 		LocalGames:     localGames,
@@ -129,5 +160,9 @@ func (h *Handler) Panel(ctx context.Context, req *struct{}, op *middleware.PreHa
 		AsmrWorks:      asmrWorks,
 		AsmrLocalWorks: asmrLocalWorks,
 		AsmrTags:       asmrTags,
+		Books:          books,
+		BookQueues:     bookQueues,
+		BookReading:    bookReading,
+		BookFinished:   bookFinished,
 	}, nil
 }

@@ -41,6 +41,7 @@ type IGame interface {
 	UpdateL(ctx context.Context, g *model.Game, cs []*model.GameCharacter, ss []*model.GameStaff) error
 	GetVOByID(ctx context.Context, id uint) (*handler.GameVo, error)
 	UpsertFull(ctx context.Context, gVo *handler.GameVo, gIns *model.GameInstance, proccess func(step int)) error
+	Rescrape(ctx context.Context, gameID uint, req handler.GameRescrapeReq) (*handler.GameVo, error)
 
 	Search(ctx context.Context, param handler.GameListReq, opt *meta.ListOption, gwfs ...GameWhereNodeFunc) (int64, []handler.GameVo, error)
 	SaveFiles(ctx context.Context, g *handler.GameVo, process ...func(total int)) error
@@ -56,19 +57,27 @@ type game struct {
 }
 
 func (gsrv *game) UpsertFull(ctx context.Context, gVo *handler.GameVo, gIns *model.GameInstance, proccess func(step int)) error {
+	return gsrv.upsertFull(ctx, gVo, gIns, proccess, 0)
+}
+
+func (gsrv *game) upsertFull(ctx context.Context, gVo *handler.GameVo, gIns *model.GameInstance, proccess func(step int), forceID uint) error {
 	var err error
 
 	db := gsrv.store
 
-	// 检查是否存在游戏
-	gVo.ID = 0
-	if len(gVo.RelIDs) >= 0 {
-		gVo.ID, err = gsrv.SearchExistGame(ctx, gVo.RelIDs)
-		if err != nil {
-			return errors.Wrap(err, "gsrv.SearchExistGame()")
-		}
+	// 检查是否存在游戏；forceID 非 0 时强制更新指定游戏（重新刮削使用）。
+	if forceID != 0 {
+		gVo.ID = forceID
 	} else {
-		gVo.RelIDs = append(gVo.RelIDs, fmt.Sprintf("%s:%s", model.REL_ID_CUSTOM, uuid.NewString()))
+		gVo.ID = 0
+		if len(gVo.RelIDs) >= 0 {
+			gVo.ID, err = gsrv.SearchExistGame(ctx, gVo.RelIDs)
+			if err != nil {
+				return errors.Wrap(err, "gsrv.SearchExistGame()")
+			}
+		} else {
+			gVo.RelIDs = append(gVo.RelIDs, fmt.Sprintf("%s:%s", model.REL_ID_CUSTOM, uuid.NewString()))
+		}
 	}
 
 	g := tools.Ptr(handler.Vo2Game(*gVo))

@@ -45,6 +45,11 @@ type IStore interface {
 	Comic() IRepo[model.Comic]
 	ComicTag() IRepo[model.ComicTag]
 
+	// Book domain
+	Book() IRepo[model.Book]
+	BookQueue() IRepo[model.BookQueue]
+	BookQueueItem() IRepo[model.BookQueueItem]
+
 	// System domain
 	Task() IRepo[model.Task]
 	Policy() IRepo[model.Policy]
@@ -184,6 +189,19 @@ func (s *Store) Comic() IRepo[model.Comic] {
 
 func (s *Store) ComicTag() IRepo[model.ComicTag] {
 	return NewRepo[model.ComicTag](s.pg.DB)
+}
+
+// Book domain methods
+func (s *Store) Book() IRepo[model.Book] {
+	return NewRepo[model.Book](s.pg.DB)
+}
+
+func (s *Store) BookQueue() IRepo[model.BookQueue] {
+	return NewRepo[model.BookQueue](s.pg.DB)
+}
+
+func (s *Store) BookQueueItem() IRepo[model.BookQueueItem] {
+	return NewRepo[model.BookQueueItem](s.pg.DB)
 }
 
 // System domain methods

@@ -25,11 +25,15 @@ func Init() {
 	if err := service.NewComic(db).BackfillLibraries(context.Background()); err != nil {
 		zaplog.L().Error("backfill comic libraries error", zap.Error(err))
 	}
+	if _, err := service.NewBook(db).EnsureDefaultQueue(context.Background()); err != nil {
+		zaplog.L().Error("ensure default book queue error", zap.Error(err))
+	}
 	service.StartLibraryCache()
 
 	systemtask.StartDownload()
 	systemtask.StartLoad()
 	systemtask.StartComicLoad()
+	systemtask.StartBookLoad()
 	//systemtask.StartAutoScrap()
 	//systemtask.StartAutoDetectScrap()
 }

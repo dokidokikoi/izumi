@@ -17,6 +17,7 @@ const (
 	SystemTaskTypeAsmrLoad    SystemTaskType = "asmr_load"
 	SystemTaskTypeComicLoad   SystemTaskType = "comic_load"
 	SystemTaskTypeComicScrap  SystemTaskType = "comic_scrap"
+	SystemTaskTypeBookLoad    SystemTaskType = "book_load"
 )
 
 type SystemTaskState string

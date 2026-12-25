@@ -30,6 +30,7 @@ type SystemPolicy struct {
 	GameLibrary   []string `json:"game_library"`
 	AsmrLibrary   []string `json:"asmr_library"`
 	MangaLibrary  []string `json:"manga_library"`
+	BookLibrary   []string `json:"book_library"`
 	ScrapNameExts []string `json:"scrap_name_exts"` // 用于从游戏目录内文件名提取游戏名的后缀（按优先级），如 [".exe", ".app"]
 }
 

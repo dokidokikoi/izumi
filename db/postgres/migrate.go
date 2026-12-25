@@ -43,6 +43,11 @@ var migrateTables = []any{
 	&model.Comic{},
 	&model.ComicTag{},
 
+	// Book domain
+	&model.Book{},
+	&model.BookQueue{},
+	&model.BookQueueItem{},
+
 	// System domain
 	&model.Task{},
 	&model.Policy{},

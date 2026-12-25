@@ -11,6 +11,7 @@ type Iservice interface {
 	Scrap() IScrap
 	Asmr() IAsmr
 	Comic() IComic
+	Book() IBook
 }
 
 type service struct {
@@ -47,6 +48,10 @@ func (srv *service) Asmr() IAsmr {
 
 func (srv *service) Comic() IComic {
 	return NewComic(srv.store)
+}
+
+func (srv *service) Book() IBook {
+	return NewBook(srv.store)
 }
 
 func NewSrv(store db.IStore) *service {

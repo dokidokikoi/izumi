@@ -268,6 +268,7 @@ func Game2Vo(game model.Game, characters []CharacterVo, staff []StaffVo) GameVo 
 		Tags:       game.Tags,
 		Characters: characters,
 		Links:      game.Links,
+		OtherInfo:  game.OtherInfo,
 		Staff:      staff,
 		CreatedAt:  game.CreatedAt,
 		UpdatedAt:  game.UpdatedAt,
@@ -416,6 +417,15 @@ type ScraperDetailReq struct {
 
 type ScraperGetReq struct {
 	RequestID string `form:"request_id"`
+}
+
+// GameRescrapeReq 是游戏重新刮削请求：
+// 可直接传 objs（scraper 名称 + URL），也可传 links 由后端按域名识别，
+// 两者都为空时使用游戏当前的相关链接。
+type GameRescrapeReq struct {
+	GameID uint             `json:"game_id"`
+	Objs   []model.ScrapObj `json:"objs"`
+	Links  []model.Link     `json:"links"`
 }
 
 type UpdateProxyReq struct {
