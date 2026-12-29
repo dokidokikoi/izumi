@@ -26,6 +26,7 @@ type ComicScanResult struct {
 	Updated int      `json:"updated"`
 	Skipped int      `json:"skipped"`
 	Failed  int      `json:"failed"`
+	Deleted int      `json:"deleted"`
 	Errors  []string `json:"errors,omitempty"`
 }
 

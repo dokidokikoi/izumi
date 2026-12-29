@@ -12,6 +12,7 @@ import (
 	"izumi/model"
 	"izumi/utils"
 
+	"github.com/dokidokikoi/go-common/cron"
 	zaplog "github.com/dokidokikoi/go-common/log/zap"
 	meta "github.com/dokidokikoi/go-common/meta/option"
 	"github.com/dokidokikoi/go-common/notice"
@@ -66,6 +67,64 @@ func StartComicLoad() {
 		zaplog.L().Error("collect comic archives error", zap.Error(err))
 	}
 	ComicLoadTask(archives, ts[0])
+}
+
+// ComicLoadAll 按系统策略中的漫画库根目录创建并启动一次全量漫画扫描任务。
+// 返回值依次为任务 ID、扫描到的漫画数量、收集压缩包时的错误、创建任务的错误。
+func ComicLoadAll(ctx context.Context) (uint, int, error, error) {
+	p, err := db.GetStore().Policy().Get(ctx, &model.Policy{Key: model.SystemPolicy{}.Key()}, nil)
+	if err != nil {
+		return 0, 0, nil, err
+	}
+	sp, err := model.Parse[model.SystemPolicy](p.Policy)
+	if err != nil {
+		return 0, 0, nil, err
+	}
+	archives, collectErr := service.NewComic(db.GetStore()).CollectArchives(sp.MangaLibrary)
+	t := &model.SystemTask{
+		Type:  model.SystemTaskTypeComicLoad,
+		State: model.SystemTaskStateRunning,
+		Param: model.SystemTaskParam{Amount: len(archives)},
+	}
+	if err := db.GetStore().SystemTask().Create(ctx, t, nil); err != nil {
+		return 0, 0, collectErr, err
+	}
+	ComicLoadTask(archives, t)
+	return t.ID, len(archives), collectErr, nil
+}
+
+// StartComicLoadSchedule 每天 6:00 自动执行一次漫画库导入。
+func StartComicLoadSchedule() {
+	c := cron.NewCronInstance()
+	_, err := c.AddFunc("0 6 * * *", func() {
+		ctx := context.Background()
+		running, err := db.GetStore().SystemTask().List(ctx, &model.SystemTask{
+			Type:  model.SystemTaskTypeComicLoad,
+			State: model.SystemTaskStateRunning,
+		}, nil)
+		if err != nil {
+			zaplog.L().Error("check comic load task error", zap.Error(err))
+			return
+		}
+		if len(running) > 0 {
+			zaplog.L().Info("comic load task is running, skip scheduled comic load")
+			return
+		}
+		taskID, total, collectErr, err := ComicLoadAll(ctx)
+		if err != nil {
+			zaplog.L().Error("scheduled comic load error", zap.Error(err))
+			return
+		}
+		if collectErr != nil {
+			zaplog.L().Error("scheduled comic load collect error", zap.Error(collectErr))
+		}
+		zaplog.L().Info("scheduled comic load started", zap.Uint("task_id", taskID), zap.Int("total", total))
+	})
+	if err != nil {
+		zaplog.L().Error("add comic load cron error", zap.Error(err))
+		return
+	}
+	c.StartCron()
 }
 
 // ComicLoadTask 异步扫描漫画压缩包并广播进度。

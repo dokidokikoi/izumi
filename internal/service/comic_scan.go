@@ -171,11 +171,9 @@ type scanOutcome struct {
 }
 
 // Scan 解析压缩包并写入/更新 Comic 基础信息、所属分类、封面与 sidecar。
+// 数据库中对应路径已不存在的漫画记录会一并删除。
 func (s *comicSrv) Scan(ctx context.Context, archives []ComicArchive, progress func(done, total int)) (ComicScanResult, error) {
 	result := ComicScanResult{Total: len(archives)}
-	if len(archives) == 0 {
-		return result, nil
-	}
 
 	existingList, err := s.store.Comic().List(ctx, &model.Comic{}, nil)
 	if err != nil {
@@ -183,7 +181,21 @@ func (s *comicSrv) Scan(ctx context.Context, archives []ComicArchive, progress f
 	}
 	existing := make(map[string]*model.Comic, len(existingList))
 	for _, c := range existingList {
+		if _, statErr := os.Stat(c.Path); errors.Is(statErr, os.ErrNotExist) {
+			if delErr := s.deleteComic(ctx, c.ID); delErr != nil {
+				zaplog.L().With(zap.Uint("comic_id", c.ID), zap.String("path", c.Path), zap.Error(delErr)).Error("delete comic with missing path")
+				result.Failed++
+				addScanError(&result, c.Path, delErr)
+			} else {
+				result.Deleted++
+			}
+			continue
+		}
 		existing[c.PathHash] = c
+	}
+
+	if len(archives) == 0 {
+		return result, nil
 	}
 
 	cfg := config.GetComicConfig()
@@ -422,6 +434,20 @@ func (s *comicSrv) createComicWithTags(ctx context.Context, c *model.Comic, tags
 			_ = tx.Transaction().Rollback()
 			return err
 		}
+	}
+	return tx.Transaction().Commit()
+}
+
+// deleteComic 删除漫画记录及其标签关联。
+func (s *comicSrv) deleteComic(ctx context.Context, id uint) error {
+	tx := s.store.Transaction().Begin()
+	if err := tx.ComicTag().Delete(ctx, &model.ComicTag{ComicID: id}, nil); err != nil {
+		_ = tx.Transaction().Rollback()
+		return err
+	}
+	if err := tx.Comic().Delete(ctx, &model.Comic{ID: id}, nil); err != nil {
+		_ = tx.Transaction().Rollback()
+		return err
 	}
 	return tx.Transaction().Commit()
 }

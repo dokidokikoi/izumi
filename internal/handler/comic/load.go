@@ -17,28 +17,14 @@ type LoadOneReq struct {
 }
 
 func (h Handler) LoadAll(ctx context.Context, _ *struct{}, op *middleware.PreHandleOptions) (any, error) {
-	p, err := db.GetStore().Policy().Get(ctx, &model.Policy{Key: model.SystemPolicy{}.Key()}, nil)
+	taskID, total, collectErr, err := systemtask.ComicLoadAll(ctx)
+	if collectErr != nil {
+		op.SetMsg(collectErr.Error())
+	}
 	if err != nil {
 		return nil, err
 	}
-	sp, err := model.Parse[model.SystemPolicy](p.Policy)
-	if err != nil {
-		return nil, err
-	}
-	archives, err := h.srv.Comic().CollectArchives(sp.MangaLibrary)
-	if err != nil {
-		op.SetMsg(err.Error())
-	}
-	t := &model.SystemTask{
-		Type:  model.SystemTaskTypeComicLoad,
-		State: model.SystemTaskStateRunning,
-		Param: model.SystemTaskParam{Amount: len(archives)},
-	}
-	if err := db.GetStore().SystemTask().Create(ctx, t, nil); err != nil {
-		return nil, err
-	}
-	systemtask.ComicLoadTask(archives, t)
-	return map[string]any{"task_id": t.ID, "total": len(archives)}, nil
+	return map[string]any{"task_id": taskID, "total": total}, nil
 }
 
 func (h Handler) LoadOne(ctx context.Context, req *LoadOneReq, op *middleware.PreHandleOptions) (any, error) {

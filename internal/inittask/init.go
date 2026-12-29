@@ -33,6 +33,7 @@ func Init() {
 	systemtask.StartDownload()
 	systemtask.StartLoad()
 	systemtask.StartComicLoad()
+	systemtask.StartComicLoadSchedule()
 	systemtask.StartBookLoad()
 	//systemtask.StartAutoScrap()
 	//systemtask.StartAutoDetectScrap()

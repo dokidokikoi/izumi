@@ -8,3 +8,5 @@ go.work.sum
 *.db
 izumi-front/
 ./data/
+*.html
+*.opf
